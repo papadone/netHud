@@ -25,6 +25,26 @@ NetHUD отображает входящую и исходящую скорос�
 - **Диагностика CPU** — загрузка CPU приложением и в масштабах SoC, распределение нагрузки и копирование диагностического отчёта в буфер обмена.
 - **Настройка интерфейса** — темы Graphite, AMOLED и Light, русский и английский языки, опциональный автозапуск.
 
+## Скриншоты
+
+Реальные снимки экрана Development-сборки на Android. Состояние потока данных и задержка измеряются отдельно; стабильный поток не означает низкую задержку.
+
+<p align="center">
+  <img src="screenshots/dashboard-ru.jpg" width="31%" alt="Стабильный поток данных">
+  <img src="screenshots/unstable.jpg" width="31%" alt="Нестабильный поток">
+  <img src="screenshots/freeze.jpg" width="31%" alt="Зависание передачи данных">
+</p>
+
+<p align="center">Стабильный поток данных · Нестабильный поток · Зависание передачи данных</p>
+
+<p align="center">
+  <img src="screenshots/offline.jpg" width="31%" alt="Нет соединения">
+  <img src="screenshots/settings.jpg" width="31%" alt="Настройки HUD">
+  <img src="screenshots/cpu-diagnostics.jpg" width="31%" alt="Диагностика CPU">
+</p>
+
+<p align="center">Нет соединения · Настройки HUD · Диагностика CPU</p>
+
 ## Начало работы
 
 NetHUD требует **Android 12 или новее**. Root-доступ не нужен; приложение можно использовать одновременно с уже работающим VPN.

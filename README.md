@@ -25,6 +25,26 @@ The project began in July 2026 as a personal tool for monitoring Android connect
 - **CPU diagnostics** — application and SoC CPU usage, activity breakdown and a diagnostic report that can be copied to the clipboard.
 - **Customization** — Graphite, AMOLED and Light themes, English and Russian interfaces, optional autostart.
 
+## Screenshots
+
+Real screenshots from a Development build running on Android. Traffic stability and response latency are measured separately; a stable flow does not imply low latency.
+
+<p align="center">
+  <img src="screenshots/dashboard-en.jpg" width="31%" alt="Stable traffic flow">
+  <img src="screenshots/unstable.jpg" width="31%" alt="Unstable traffic flow">
+  <img src="screenshots/freeze.jpg" width="31%" alt="Transfer freeze">
+</p>
+
+<p align="center">Stable traffic flow · Unstable traffic flow · Transfer freeze</p>
+
+<p align="center">
+  <img src="screenshots/offline.jpg" width="31%" alt="No connection">
+  <img src="screenshots/settings.jpg" width="31%" alt="HUD settings">
+  <img src="screenshots/cpu-diagnostics.jpg" width="31%" alt="CPU diagnostics">
+</p>
+
+<p align="center">No connection · HUD settings · CPU diagnostics</p>
+
 ## Getting started
 
 NetHUD requires **Android 12 or later**. No root access is required, and you can use it alongside your existing VPN.
