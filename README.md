@@ -1,55 +1,61 @@
-# NetHUD
+**English** · [Русский](README.ru.md)
 
-Lightweight network HUD overlay for Android — real-time speed, latency, channel quality.
+<p align="center">
+  <img src="res/mipmap-xxxhdpi/ic_launcher_fg.png" width="180" alt="NetHUD logo">
+</p>
 
-NetHUD displays network measurements above other apps and provides a dashboard with traffic, latency and channel-quality history. Requires Android 12 (API 31) or newer. The accepted source baseline is NetHUD-06.3; APK metadata remains `versionName 0.1`, `versionCode 1`.
+<h1 align="center">NetHUD</h1>
+
+<p align="center">
+  <b>See what your network is doing.</b><br>
+  Real-time network monitoring for Android.
+</p>
+
+NetHUD puts incoming and outgoing network speed and response latency directly on your screen. Keep an eye on your connection without leaving the app you are using, and open the dashboard for a closer look at network quality.
+
+The project began in July 2026 as a personal tool for monitoring Android connectivity. Today, NetHUD is an open-source project built around a simple idea: network diagnostics should always be within reach.
 
 ## Features
 
-- Movable HUD with incoming/outgoing speed and latency; configurable visibility, font size and position.
-- Dashboard charts for traffic and latency, with P50/P95 and jitter statistics.
-- Channel states: stable, degraded, throughput freeze, unavailable, and insufficient data.
-- UDP DNS response timing and HTTPS response timing. These measurements are application-level probes rather than ICMP ping. A valid DNS error response still counts as a server reply; it does not mean the domain resolved.
-- Network path/interface tracking and visibility of the existing VPN state. NetHUD does not create or manage a VPN connection.
-- Process/SoC CPU diagnostics and a user-triggered report copied to the clipboard.
-- English/Russian UI and dark, light and AMOLED themes.
-- Foreground-service monitoring, optional boot autostart, and a one-time optional notification-permission request on Android 13+.
-- Development-only deterministic network simulator with 12 scenarios and five event injections. Release excludes simulator code/resources and periodic PERF logging before compilation; user diagnostics remain available.
-
-HUD field switches control what is displayed; monitoring continues independently.
+- **Live network HUD** — incoming and outgoing speed, latency, adjustable text size, position and displayed metrics.
+- **Network diagnostics** — connection quality, speed drops, freezes, lost responses and connection loss.
+- **Real-time charts** — traffic and latency history, P50/P95 latency and jitter.
+- **Adaptive probing** — DNS and HTTPS response measurements with less frequent probing when the connection is idle.
+- **Connection information** — active network type and VPN status.
+- **CPU diagnostics** — application and SoC CPU usage, activity breakdown and a diagnostic report that can be copied to the clipboard.
+- **Customization** — Graphite, AMOLED and Light themes, English and Russian interfaces, optional autostart.
 
 ## Getting started
 
-Build an APK using [the build instructions](docs/BUILDING.md), install it on your device, then open NetHUD. Enable **Display over other apps** in Android settings and turn on **Show HUD**. Configure the displayed fields and position. Boot autostart requires both the autostart setting and a visible HUD with overlay permission; device power/background policies can affect it.
+NetHUD requires **Android 12 or later**. No root access is required, and you can use it alongside your existing VPN.
 
-On Android 13+, notification permission controls visibility of the existing service notification. Denying or dismissing it does not gate HUD startup, monitoring or boot autostart. Change the choice later in Android's notification settings.
+1. Build and install the APK using the [build guide](docs/BUILDING.md).
+2. Open NetHUD and grant the Android permission to display over other apps.
+3. Enable the HUD and adjust its position and displayed metrics.
 
-## Build and test
+## Build from source
 
-The project uses Bash, Python 3 and JDK 17 with Android API 33 / Build Tools 33.0.2. It builds without Gradle or Android Studio.
+NetHUD is written in Java using Android platform APIs. The build uses Bash, Python 3.9+, JDK 17 and Android SDK 33. Gradle and Android Studio are not required.
 
-```sh
-# Configure SDK/JDK/signing paths first; see docs/BUILDING.md.
-bash build.sh Development
-bash build.sh Release
+- [Build instructions](docs/BUILDING.md)
+- [Testing](docs/TESTING.md)
+- [How network measurements work](docs/PROBES.md)
+- [Known limitations](docs/KNOWN_ISSUES.md)
 
-# Offline JVM and tooling checks; see docs/TESTING.md.
-NETHUD_JDK="$jdk17_dir" bash test.sh local
-python3 test/build_tools_test.py
-```
+Development builds include a network simulator for testing. Release builds exclude the simulator.
 
-Development and Release use the same package ID (`com.nethud.app`) and replace each other on a device when signing certificates are compatible. No signing key or prebuilt APK is distributed in this source repository.
+## Roadmap
 
-## Measurements and limitations
+NetHUD is evolving from a network monitor into a network traffic manager:
 
-See [probe behavior](docs/PROBES.md) and [known limitations](docs/KNOWN_ISSUES.md). HUD contrast/theme behavior on light and dark backgrounds still requires device verification (NH-015). Source-level checks and Android compilation do not establish device compatibility or battery/performance characteristics.
+- Per-app traffic monitoring and connection management.
+- Application firewall and bandwidth controls.
+- Integrated VPN client with custom profiles, split tunneling and multiple VPN servers.
+- Management of self-hosted VPN servers.
+- Windows client.
 
-Development is documentarily traceable to **27 July 2026**, as stated by the project owner. The public Git history starts with this initial public commit; no earlier commit dates or operational track record are asserted.
+These features are planned, not yet available.
 
 ## License
 
-NetHUD code is distributed under the [MIT License](LICENSE). SVG Repo source attribution, identified third-party terms and the limits of resource-license verification are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); those terms are not replaced by MIT.
-
-## По-русски
-
-NetHUD — сетевой HUD для Android 12+: скорость, задержки, качество канала, графики и диагностика CPU. Интерфейс поддерживает русский и английский языки. Development содержит симулятор, Release исключает его код и ресурсы. Сборка описана в [BUILDING.md](docs/BUILDING.md). Для HUD нужно разрешение «Поверх других приложений»; разрешение уведомлений не блокирует мониторинг. Проверка цвета и контраста HUD на устройстве остаётся открытой (NH-015). Версия APK сохранена 0.1/1; публичный Git не воспроизводит внутреннюю историю разработки задним числом.
+NetHUD source code is available under the [MIT License](LICENSE). Third-party resources retain their respective licenses; see [Third-party notices](THIRD_PARTY_NOTICES.md).
