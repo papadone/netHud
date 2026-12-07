@@ -8,6 +8,7 @@ public final class HudConfig {
     public final boolean latencyEnabled;
 
     public final float fontSize;
+    public final int textColor;
 
     public final int portraitX;
     public final int portraitY;
@@ -25,11 +26,29 @@ public final class HudConfig {
             int landscapeX,
             int landscapeY) {
 
+        this(hudVisible, rxEnabled, txEnabled, latencyEnabled,
+                fontSize, HudColors.DEFAULT,
+                portraitX, portraitY, landscapeX, landscapeY);
+    }
+
+    public HudConfig(
+            boolean hudVisible,
+            boolean rxEnabled,
+            boolean txEnabled,
+            boolean latencyEnabled,
+            float fontSize,
+            int textColor,
+            int portraitX,
+            int portraitY,
+            int landscapeX,
+            int landscapeY) {
+
         this.hudVisible = hudVisible;
         this.rxEnabled = rxEnabled;
         this.txEnabled = txEnabled;
         this.latencyEnabled = latencyEnabled;
         this.fontSize = fontSize;
+        this.textColor = HudColors.normalize(textColor);
 
         this.portraitX = portraitX;
         this.portraitY = portraitY;

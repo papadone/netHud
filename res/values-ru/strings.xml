@@ -125,6 +125,14 @@
     <string name="perm_allow_hint">Разрешить — откроется системная страница доступа</string>
     <string name="perm_later_hint">Отложить — закрыть, язычок останется у края</string>
     <string name="caption_text_size">РАЗМЕР ТЕКСТА HUD</string>
+    <string name="hud_text_color">ЦВЕТ HUD</string>
+    <string name="hud_color_white">Белый</string>
+    <string name="hud_color_black">Чёрный</string>
+    <string name="hud_color_gray">Серый</string>
+    <string name="hud_color_blue">Голубой</string>
+    <string name="hud_color_green">Зелёный</string>
+    <string name="hud_color_yellow">Жёлтый</string>
+    <string name="hud_color_red">Красный</string>
     <string name="caption_position">ПОЗИЦИЯ HUD</string>
     <string name="footer_saving">Сохраняем…</string>
     <string name="rep_title">netHUD — отчёт</string>

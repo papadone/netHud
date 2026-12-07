@@ -123,6 +123,14 @@ Menu names may differ between devices.</string>
     <string name="perm_allow_hint">Allow — opens the system access page</string>
     <string name="perm_later_hint">Later — close, the tab stays at the edge</string>
     <string name="caption_text_size">HUD TEXT SIZE</string>
+    <string name="hud_text_color">HUD COLOR</string>
+    <string name="hud_color_white">White</string>
+    <string name="hud_color_black">Black</string>
+    <string name="hud_color_gray">Gray</string>
+    <string name="hud_color_blue">Sky blue</string>
+    <string name="hud_color_green">Green</string>
+    <string name="hud_color_yellow">Yellow</string>
+    <string name="hud_color_red">Red</string>
     <string name="caption_position">HUD POSITION</string>
     <string name="footer_saving">Saving…</string>
     <string name="rep_title">netHUD — report</string>

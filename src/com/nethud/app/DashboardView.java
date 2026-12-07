@@ -91,6 +91,7 @@ public final class DashboardView extends LinearLayout
     private TextView fontMinus;
     private TextView fontPlus;
     private TextView fontValue;
+    private final View[] hudColorOptions = new View[7];
     private ImageView settingsGear;
     private ImageView settingsBack;
     private LinearLayout settingsContent;
@@ -528,6 +529,10 @@ public final class DashboardView extends LinearLayout
                         LayoutParams.WRAP_CONTENT));
 
         page.addView(settingsDivider());
+
+        page.addView(
+                createHudColorRow(),
+                lp(LayoutParams.MATCH_PARENT, dp(48)));
 
         page.addView(
                 createHudPage(),
@@ -1178,6 +1183,81 @@ public final class DashboardView extends LinearLayout
 
 
 
+
+    private String[] hudColorNames() {
+        return new String[] {
+                text(R.string.hud_color_white),
+                text(R.string.hud_color_black),
+                text(R.string.hud_color_gray),
+                text(R.string.hud_color_blue),
+                text(R.string.hud_color_green),
+                text(R.string.hud_color_yellow),
+                text(R.string.hud_color_red)
+        };
+    }
+
+    private View createHudColorRow() {
+        LinearLayout colorRow = row(Gravity.CENTER_VERTICAL);
+        colorRow.setPadding(dp(14), 0, dp(14), 0);
+
+        TextView label = textView();
+        label.setText(text(R.string.hud_text_color));
+        label.setTextColor(text);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        label.setSingleLine(true);
+        LinearLayout.LayoutParams labelParams =
+                lp(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        labelParams.rightMargin = dp(8);
+        colorRow.addView(label, labelParams);
+
+        String[] names = hudColorNames();
+        for (int i = 0; i < hudColorOptions.length; i++) {
+            final int color = HudColors.colorAt(i);
+            FrameLayout option = new FrameLayout(owner);
+            option.setContentDescription(names[i]);
+            option.setFocusable(true);
+            option.setOnClickListener(v -> chooseHudColor(color));
+
+            GradientDrawable ring = new GradientDrawable();
+            ring.setShape(GradientDrawable.OVAL);
+            ring.setColor(Color.TRANSPARENT);
+            ring.setStroke(dp(2), accent);
+            View selection = new View(owner);
+            selection.setBackground(ring);
+            option.addView(selection, new FrameLayout.LayoutParams(
+                    dp(28), dp(28), Gravity.CENTER));
+
+            GradientDrawable fill = new GradientDrawable();
+            fill.setShape(GradientDrawable.OVAL);
+            fill.setColor(color);
+            fill.setStroke(dp(1), secondary);
+            View swatch = new View(owner);
+            swatch.setBackground(fill);
+            option.addView(swatch, new FrameLayout.LayoutParams(
+                    dp(20), dp(20), Gravity.CENTER));
+
+            hudColorOptions[i] = option;
+            colorRow.addView(option, lp(0, LayoutParams.MATCH_PARENT, 1));
+        }
+        return colorRow;
+    }
+
+    private void refreshHudColors() {
+        int hudColor = settings.getHudTextColor();
+        for (int i = 0; i < hudColorOptions.length; i++) {
+            FrameLayout option = (FrameLayout) hudColorOptions[i];
+            boolean selected = HudColors.colorAt(i) == hudColor;
+            option.setSelected(selected);
+            option.getChildAt(0).setVisibility(selected ? VISIBLE : INVISIBLE);
+        }
+    }
+
+    private void chooseHudColor(int color) {
+        settings.setHudTextColor(color);
+        noteSettingsChanged();
+        refreshSettings();
+        notifySettingsChanged();
+    }
 
     private View createHudPage() {
         LinearLayout lower = row(Gravity.TOP);
@@ -4419,6 +4499,8 @@ public final class DashboardView extends LinearLayout
                 text(
                         R.string.font_size_px,
                         settings.getFontSize()));
+
+        refreshHudColors();
 
         refreshPermissionState();
     }

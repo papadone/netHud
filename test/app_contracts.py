@@ -14,6 +14,11 @@ class Contracts(unittest.TestCase):
                 self.assertNotIn('1.0',strings['footer_version'])
     def test_version_wiring(self):
         self.assertIn('AppVersion.label(uiContext)',(ROOT/'src/com/nethud/app/DashboardView.java').read_text())
+    def test_apk_version_metadata(self):
+        attrs=ET.parse(ROOT/'AndroidManifest.xml').getroot().attrib
+        ns='{http://schemas.android.com/apk/res/android}'
+        self.assertEqual(attrs[ns+'versionName'],'0.6.4')
+        self.assertEqual(attrs[ns+'versionCode'],'604')
     def test_notification_declaration(self):
         names=[e.attrib['{http://schemas.android.com/apk/res/android}name'] for e in ET.parse(ROOT/'AndroidManifest.xml').getroot().findall('uses-permission')]
         self.assertEqual(names.count('android.permission.POST_NOTIFICATIONS'),1)

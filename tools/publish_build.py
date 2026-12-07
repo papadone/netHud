@@ -9,6 +9,7 @@ from contextlib import contextmanager
 import fcntl
 import hashlib
 import os
+import re
 from pathlib import Path
 import shutil
 import sys
@@ -22,13 +23,16 @@ def publication_lock(output):
         yield
 
 
-def publish(apk, output, variant):
+def publish(apk, output, variant, version=None):
     if variant not in ('dev', 'release'):
         raise ValueError('expected dev or release')
-    name = f'NetHUD-{variant}.apk'
+    if version is not None and not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version):
+        raise ValueError('expected semantic version without path components')
+    channel = f'{version}-{variant}' if version else variant
+    name = f'NetHUD-{channel}.apk'
     # Prepare the checksum before creating/changing ANY published result.
     checksum = hashlib.sha256(apk.read_bytes()).hexdigest() + '  ' + name + '\n'
-    pointer = output / f'.{variant}-current'
+    pointer = output / f'.{channel}-current'
     with publication_lock(output):
         public = [output / name, output / (name + '.sha256')]
         for path in public:
@@ -40,9 +44,9 @@ def publish(apk, output, variant):
             if not pointer.is_symlink():
                 raise ValueError(f'not a generation pointer: {pointer}')
             old = os.readlink(pointer)
-            if '/' in old or not old.startswith(f'.{variant}-build.'):
+            if '/' in old or not old.startswith(f'.{channel}-build.'):
                 raise ValueError('unexpected generation target')
-        generation = Path(tempfile.mkdtemp(prefix=f'.{variant}-build.', dir=output))
+        generation = Path(tempfile.mkdtemp(prefix=f'.{channel}-build.', dir=output))
         pending = generation / 'next'
         created = []
         committed = False
@@ -76,4 +80,4 @@ def publish(apk, output, variant):
 
 
 if __name__ == '__main__':
-    publish(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3])
+    publish(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)

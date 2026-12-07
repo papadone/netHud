@@ -93,7 +93,7 @@ try:
             results.append(code)
     if (ROOT/'test/SensorSuite.java').exists():
         results.append(run('sensors', [sys.executable, ROOT/'test/sensors.py', 'all']))
-    for script in ['dns_packets.py', 'app_helpers.py', 'app_contracts.py', 'simulation.py']:
+    for script in ['dns_packets.py', 'app_helpers.py', 'app_contracts.py', 'simulation.py', 'hud_color.py']:
         results.append(run(script[:-3], [sys.executable, ROOT/'test'/script]))
     sys.exit(1 if any(results) else 0)
 finally:

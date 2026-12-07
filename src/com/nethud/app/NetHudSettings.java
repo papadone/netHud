@@ -187,6 +187,17 @@ public class NetHudSettings {
         prefs.edit().putFloat("font_size", value).apply();
     }
 
+    public int getHudTextColor() {
+        return HudColors.normalize(
+                prefs.getInt("hud_text_color", HudColors.DEFAULT));
+    }
+
+    public void setHudTextColor(int value) {
+        prefs.edit()
+                .putInt("hud_text_color", HudColors.normalize(value))
+                .apply();
+    }
+
     public int getX(boolean landscape) {
         return prefs.getInt(
                 landscape ? "x_landscape" : "x_portrait",
@@ -221,6 +232,7 @@ public class NetHudSettings {
                 isTxEnabled(),
                 isLatencyEnabled(),
                 getFontSize(),
+                getHudTextColor(),
                 getX(false),
                 getY(false),
                 getX(true),

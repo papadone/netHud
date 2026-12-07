@@ -12,7 +12,7 @@ stubs={
 'android/util/Log.java': '''package android.util; public final class Log { public static int w(String t,String m,Throwable e){return 0;} }''',
 'android/content/pm/PackageInfo.java': '''package android.content.pm; public final class PackageInfo {public String versionName;}''',
 'android/content/pm/PackageManager.java': '''package android.content.pm; public final class PackageManager {
- public static final int PERMISSION_GRANTED=0; public String version="0.1"; public boolean missing;
+ public static final int PERMISSION_GRANTED=0; public String version="0.6.4"; public boolean missing;
  public static final class NameNotFoundException extends Exception {}
  public PackageInfo getPackageInfo(String name,int flags)throws NameNotFoundException {
  if(!name.equals("com.nethud.app")||flags!=0)throw new AssertionError("wrong package lookup");
@@ -43,7 +43,7 @@ stubs={
 public final class AppHelpersSuite {
  static int checks;static void eq(String name,Object want,Object got){checks++;if(!want.equals(got))throw new AssertionError(name+" want="+want+" got="+got);System.out.println("PASS "+name);}
  public static void main(String[] args){
- Context c=new Context();eq("installed EN 0.1","Version 0.1",AppVersion.label(c));c.language="ru";eq("installed RU 0.1","Версия 0.1",AppVersion.label(c));
+ Context c=new Context();eq("installed EN 0.6.4","Version 0.6.4",AppVersion.label(c));c.language="ru";eq("installed RU 0.6.4","Версия 0.6.4",AppVersion.label(c));
  c.pm.version="future-42";eq("metadata change RU","Версия future-42",AppVersion.label(c));c.language="en";eq("metadata change EN","Version future-42",AppVersion.label(c));
  c.pm.version=null;eq("null metadata","Version ?",AppVersion.label(c));c.pm.version="";eq("empty metadata","Version ?",AppVersion.label(c));c.pm.missing=true;eq("missing package","Version ?",AppVersion.label(c));
  Activity a=new Activity();Build.VERSION.SDK_INT=32;NotificationPermission.requestOnce(a);eq("API32 no dialog",0,a.requests);eq("API32 does not consume attempt",false,a.store.value);

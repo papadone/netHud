@@ -96,7 +96,7 @@ def verify(apk, variant, evidence):
         resources = run('resources', ['aapt2','dump','resources',apk])
         manifest = run('manifest', ['aapt2','dump','xmltree',apk,'--file','AndroidManifest.xml'])
         badging = run('badging', ['aapt2','dump','badging',apk])
-        assert "name='com.nethud.app'" in badging and "versionCode='1'" in badging and "versionName='0.1'" in badging
+        assert "name='com.nethud.app'" in badging and "versionCode='604'" in badging and "versionName='0.6.4'" in badging
         assert "compileSdkVersion='33'" in badging
         assert "sdkVersion:'31'" in badging and "targetSdkVersion:'33'" in badging
         assert "android.permission.POST_NOTIFICATIONS" in manifest
@@ -150,7 +150,7 @@ def verify(apk, variant, evidence):
                   dex_classes=len(tables['classes']), dex_defined_methods=len(tables['defined_methods']),
                   dex_all_strings=len(tables['strings']), zip_entries=len(files),
                   zipalign='PASS', signature_v3='PASS', resource_table='PASS',
-                  version_metadata='0.1 / 1', localized_version_format='PASS',
+                  version_metadata='0.6.4 / 604', localized_version_format='PASS',
                   post_notifications_manifest_and_dex='PASS',
                   direct_dex_inspection='PASS', user_diagnostics_cpu_warnings_errors='PASS',
                   simulator='ABSENT' if variant=='release' else '12 scenarios, 5 injections, full UI present',

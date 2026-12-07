@@ -72,6 +72,25 @@ class Publication(unittest.TestCase):
         self.assertEqual(self.pair()[1], (hashlib.sha256(b'new dev').hexdigest()+'  NetHUD-dev.apk\n').encode())
         self.assertEqual(len(list(self.output.glob('.dev-build.*'))), 1)
 
+    def test_versioned_outputs_and_checksums_survive_next_version(self):
+        publish_build.publish(self.apk, self.output, 'dev', '0.6.4')
+        path = self.output/'NetHUD-0.6.4-dev.apk'
+        self.assertEqual(path.read_bytes(), self.apk.read_bytes())
+        expected = hashlib.sha256(self.apk.read_bytes()).hexdigest()+'  NetHUD-0.6.4-dev.apk\n'
+        self.assertEqual((self.output/'NetHUD-0.6.4-dev.apk.sha256').read_text(), expected)
+        self.apk.write_bytes(b'next version')
+        publish_build.publish(self.apk, self.output, 'dev', '0.6.5')
+        self.assertEqual(path.read_bytes(), b'old verified APK')
+        self.assertEqual((self.output/'NetHUD-0.6.5-dev.apk').read_bytes(), b'next version')
+        publish_build.publish(self.apk, self.output, 'release', '0.6.4')
+        self.assertEqual((self.output/'NetHUD-0.6.4-release.apk').read_bytes(), b'next version')
+
+    def test_version_is_not_a_path(self):
+        for version in ['../bad', '', '0/6/4']:
+            with self.assertRaises(ValueError):
+                publish_build.publish(self.apk, self.output, 'dev', version)
+        self.assertEqual(list(self.output.iterdir()), [])
+
     def check_failure(self, target, side_effect, initial=True):
         if initial:
             self.publish()

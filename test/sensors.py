@@ -25,7 +25,7 @@ if variant not in ('development','release'):
     sys.exit('sensor fixture: unknown source projection')
 EVIDENCE = Path(os.environ.get('NETHUD_SENSOR_EVIDENCE', os.environ.get('NETHUD_TEST_EVIDENCE',str(ROOT/'docs/evidence/06.1'))+'/sensors'))
 EVIDENCE.mkdir(parents=True,exist_ok=True)
-names = ('ChannelStateClassifier ChannelStateStabilizer FlowStabilityMonitor NetworkRateBaseline LatencyBaseline QualityClassifier NetSnapshot ResponseProbe DnsProbe LatencyListener ReachabilityClassifier ReachabilityEvidence TrafficSnapshot DnsTelemetry ChannelStateHistory QualityHistory NetHistorySnapshot MonitoringCore TrafficWindow QualityTimeline HudConfig NetLoadSnapshot PollingIntervals ThreadCpuSampler NetworkDirtyListener ScreenStateListener').split()
+names = ('ChannelStateClassifier ChannelStateStabilizer FlowStabilityMonitor NetworkRateBaseline LatencyBaseline QualityClassifier NetSnapshot ResponseProbe DnsProbe LatencyListener ReachabilityClassifier ReachabilityEvidence TrafficSnapshot DnsTelemetry ChannelStateHistory QualityHistory NetHistorySnapshot MonitoringCore TrafficWindow QualityTimeline HudConfig HudColors NetLoadSnapshot PollingIntervals ThreadCpuSampler NetworkDirtyListener ScreenStateListener').split()
 sources = [SOURCE/'src/com/nethud/app'/f'{name}.java' for name in names]
 sources += sorted((SOURCE/'variants/development/src').rglob('*.java'))
 # Preserve old strict Android stubs for existing suites. The controlled clock and

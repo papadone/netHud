@@ -64,7 +64,6 @@ public class OverlayService extends Service implements
 
     private UiConfig uiConfig;
     private Context uiContext;
-    private AppTheme uiTheme;
 
     private NetMonitor netMonitor;
 
@@ -120,8 +119,6 @@ public class OverlayService extends Service implements
         hudView.setText(lastHudText);
 
         hudView.setPadding(12, 6, 12, 6);
-
-        applyThemeColor();
 
         hudParams =
                 new WindowManager.LayoutParams(
@@ -325,6 +322,8 @@ public class OverlayService extends Service implements
                 android.util.TypedValue.COMPLEX_UNIT_PX,
                 config.fontSize);
 
+        hudView.setTextColor(config.textColor);
+
         hudParams.x = config.x(landscape);
         hudParams.y = config.y(landscape);
 
@@ -410,12 +409,6 @@ public class OverlayService extends Service implements
                 UiResources.context(
                         this,
                         uiConfig.languageId);
-
-        uiTheme =
-                Themes.resolve(
-                        uiConfig.themeId);
-
-        applyThemeColor();
     }
 
     private Notification buildNotification() {
@@ -438,20 +431,6 @@ public class OverlayService extends Service implements
                         notificationIconResId())
                 .setOngoing(true)
                 .build();
-    }
-
-    private void applyThemeColor() {
-        if (hudView == null) {
-            return;
-        }
-
-        AppTheme palette =
-                uiTheme != null
-                        ? uiTheme
-                        : Themes.defaultTheme();
-
-        hudView.setTextColor(
-                palette.textPrimary);
     }
 
     @Override
