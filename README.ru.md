@@ -45,11 +45,17 @@ NetHUD отображает входящую и исходящую скорос�
 
 <p align="center">Нет соединения · Настройки HUD · Диагностика CPU</p>
 
+## Скачать
+
+- [Release APK v0.6.4 — для повседневного использования](https://github.com/papadone/netHud/releases/download/v0.6.4/NetHUD-0.6.4-release.apk)
+- [Development APK v0.6.4 — симулятор сети и дополнительная диагностика](https://github.com/papadone/netHud/releases/download/v0.6.4/NetHUD-0.6.4-dev.apk)
+- [Контрольные суммы SHA-256](https://github.com/papadone/netHud/releases/download/v0.6.4/SHA256SUMS)
+
 ## Начало работы
 
 NetHUD требует **Android 12 или новее**. Root-доступ не нужен; приложение можно использовать одновременно с уже работающим VPN.
 
-1. Соберите и установите APK по [инструкции по сборке](docs/BUILDING.md).
+1. Скачайте и установите [Release APK](https://github.com/papadone/netHud/releases/download/v0.6.4/NetHUD-0.6.4-release.apk).
 2. Откройте NetHUD и предоставьте разрешение Android на отображение поверх других приложений.
 3. Включите HUD и настройте его положение и отображаемые показатели.
 
