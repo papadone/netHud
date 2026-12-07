@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="simulation_scenario">СЦЕНАРИЙ</string>
+    <string name="simulation_start">СТАРТ</string>
+    <string name="simulation_reset">СБРОС</string>
+    <string name="sim_scenario_perfect_network">ИДЕАЛЬНАЯ СЕТЬ</string>
+    <string name="sim_scenario_real_home_wifi">ДОМАШНИЙ WI-FI</string>
+    <string name="sim_scenario_congested_wifi">ПЕРЕГРУЖЕННЫЙ WI-FI</string>
+    <string name="sim_scenario_weak_signal">СЛАБЫЙ СИГНАЛ</string>
+    <string name="sim_scenario_packet_loss">ПОТЕРИ ПАКЕТОВ</string>
+    <string name="sim_scenario_micro_freezes">МИКРОФРИЗЫ</string>
+    <string name="sim_scenario_long_freeze">ДЛИННЫЙ ФРИЗ</string>
+    <string name="sim_scenario_network_handoff">СМЕНА СЕТИ</string>
+    <string name="sim_scenario_no_internet">НЕТ ИНТЕРНЕТА</string>
+    <string name="sim_scenario_idle_background">ФОНОВЫЙ РЕЖИМ</string>
+    <string name="sim_scenario_mobile_field_network">МОБИЛЬНАЯ СЕТЬ В ПОЛЕ</string>
+    <string name="sim_mode">Режим симуляции</string>
+    <string name="sim_scenario_stress_combo">Стресс-комбо</string>
+    <string name="sim_inject_drop">ОБРЫВ</string>
+    <string name="sim_inject_spike">СПАЙК</string>
+    <string name="sim_inject_freeze">ФРИЗ</string>
+    <string name="sim_inject_loss">ПОТЕРИ</string>
+    <string name="sim_inject_dip">ПРОСАДКА</string>
+</resources>

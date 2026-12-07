@@ -1,0 +1,9 @@
+# What latency means
+
+HTTPS measures an application response through HttpsURLConnection, using a rotating set of public connectivity endpoints (Google, Cloudflare and Mozilla). DNS sends an A/IN question for example.com to rotating public resolver endpoints 8.8.8.8, 1.1.1.1 and 9.9.9.9. The source code contains the actual targets; no credentials are needed. These probes contact external services and are not an ICMP ping or a throughput benchmark.
+
+DNS measures receiving a corresponding structurally valid reply from the selected connected UDP endpoint. Transaction ID, QR/opcode, question name/type/class, message boundaries and safe name compression are checked. NXDOMAIN/SERVFAIL/REFUSED and complete truncated (TC) messages still establish a server reply. Domain resolution success is a different property. There is no TCP retry or full DNSSEC/resolver implementation. Unknown RDATA types remain opaque inside checked record lengths.
+
+Current production WEB launch spacing is at least1s while active and4s otherwise, measured from the preceding launch with one attempt at a time. DNS scheduling is3–5s active or7–10s idle, with a delayed first attempt. Runners impose a5s hard deadline. Activity and quality use the existing monitoring state, evidence freshness and history; the HUD display switches do not disable these sensors.
+
+The Development simulator is deterministic. Its captured jitter latency determines readiness and the result is delivered on the first following frame; captured latency at/above5s gives a deadline. Fixed DNS4/8s is within production ranges. Phase-based simulation activity and frame-delivered callbacks are a model, not an exact reproduction of production activity holds or real network callback scheduling. Applied manual/automatic events share one producer for the source and UI.

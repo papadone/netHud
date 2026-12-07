@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NetHUD</string>
+
+    <string name="autostart">Автостарт</string>
+
+
+    <string name="network_mobile">Мобильная</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_ethernet">Ethernet</string>
+    <string name="network_usb">USB</string>
+    <string name="network_none">Нет подключения</string>
+
+    <string name="incoming">↓ Входящая</string>
+    <string name="outgoing">↑ Исходящая</string>
+
+    <string name="response_section_title">КАЧЕСТВО КАНАЛА</string>
+    <string name="speed_drops">Просадки</string>
+    <string name="response_freezes">Фризы</string>
+    <string name="response_no_reply">Нет ответа</string>
+    <string name="response_loss">LOSS</string>
+    <string name="response_ms">%1$d мс</string>
+
+    <string name="process_cpu_section">ПОТРЕБЛЕНИЕ CPU</string>
+    <string name="window_active">ОКНО: ОТКРЫТО</string>
+    <string name="window_background">ОКНО: СВЁРНУТО</string>
+    <string name="load_cpu">CPU</string>
+    <string name="load_cycles">Циклы опроса</string>
+    <string name="load_https">HTTPS-пробы</string>
+    <string name="load_window">Время окна</string>
+    <string name="load_rate_value">%1$.0f/мин</string>
+    <string name="font_size_px">%1$.0f px</string>
+
+    <string name="chart_minus_60">−60 с</string>
+    <string name="chart_minus_30">−30 с</string>
+    <string name="chart_now">сейчас</string>
+    <string name="chart_no_probe_data">Ожидание данных проб</string>
+    <string name="chart_probe_sensors_disabled">Датчики проб отключены</string>
+
+    <string name="overlay_settings_error_title">Не удалось открыть настройки</string>
+    <string name="overlay_settings_error_message">Не удалось открыть экран разрешения автоматически.
+
+Откройте настройки Android и найдите NetHUD в списке приложений. Затем откройте разрешение «Поверх других приложений» и включите его.
+
+Обычно путь выглядит так:
+Настройки → Приложения → Сведения о приложении → NetHUD → Поверх других приложений
+
+Названия пунктов могут отличаться на разных устройствах.</string>
+    <string name="open_settings">ОТКРЫТЬ НАСТРОЙКИ</string>
+    <string name="close">ЗАКРЫТЬ</string>
+
+    <string name="notification_title">NetHUD</string>
+    <string name="notification_active">HUD активен</string>
+    <string name="hud_inet_off">ИНЕТА НЕТ</string>
+
+    <plurals name="count_times">
+        <item quantity="one">%1$d раз</item>
+        <item quantity="few">%1$d раза</item>
+        <item quantity="many">%1$d раз</item>
+        <item quantity="other">%1$d раз</item>
+    </plurals>
+
+    <string name="ui_settings_title">Интерфейс</string>
+    <string name="ui_language">Язык</string>
+    <string name="ui_theme">Тема</string>
+
+    <string name="language_system">Системный</string>
+    <string name="language_russian">Русский</string>
+    <string name="language_english">English</string>
+
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_light">Светлая</string>
+    <string name="latency_section">ЗАДЕРЖКА</string>
+    <string name="current_latency">ТЕКУЩАЯ ЗАДЕРЖКА</string>
+    <string name="verdict_ok">СТАБИЛЬНО</string>
+    <string name="verdict_warning">НЕСТАБИЛЬНО</string>
+    <string name="verdict_freeze">ФРИЗ</string>
+    <string name="verdict_error">НЕТ СЕТИ</string>
+    <string name="verdict_unknown">НЕТ ДАННЫХ</string>
+    <string name="reason_ok">Канал в норме</string>
+    <string name="reason_no_net">Нет соединения</string>
+    <string name="reason_rate_freeze">Обвал скорости</string>
+    <string name="reason_probes_lost">Пробы не отвечают</string>
+    <string name="reason_rate_unstable">Нестабильная скорость</string>
+    <string name="reason_probe_lost">Потеря ответов</string>
+    <string name="reason_slow">Высокая задержка</string>
+    <string name="reason_no_data">Датчики молчат</string>
+    <string name="stat_p50">P50</string>
+    <string name="stat_p95">P95</string>
+    <string name="stat_jitter">ДЖИТТЕР</string>
+    <string name="process_diag">ПОТРЕБЛЕНИЕ РЕСУРСОВ</string>
+    <string name="hud_section">HUD</string>
+    <string name="show_hud">Показать HUD</string>
+    <string name="ping_in_hud">Пинг в HUD</string>
+    <string name="sensors_section">ДАТЧИКИ И ДИАГНОСТИКА</string>
+    <string name="show_cpu">Показывать CPU процесса</string>
+    <string name="overlay_permission_row">Разрешение поверх окон</string>
+    <string name="interface_section">ИНТЕРФЕЙС</string>
+    <string name="theme_label">Тема</string>
+    <string name="language_label">Язык</string>
+    <string name="theme_graphite">Graphite</string>
+    <string name="lang_system">Системный</string>
+    <string name="lang_ru">Русский</string>
+    <string name="lang_en">English</string>
+    <string name="footer_version">Версия %1$s</string>
+    <string name="footer_build">Сборка S5</string>
+    <string name="footer_saved">Сохранено</string>
+    <string name="incoming_speed">Входящая скорость</string>
+    <string name="outgoing_speed">Исходящая скорость</string>
+    <string name="load_where">ГДЕ ВРЕМЯ</string>
+    <string name="load_soc">Весь SoC</string>
+    <string name="load_core">Ядро %1$d</string>
+    <string name="load_thread_main">Интерфейс и отрисовка</string>
+    <string name="load_thread_probes">Потоки проб</string>
+    <string name="load_thread_other">Прочие потоки</string>
+    <string name="charts_section">ГРАФИКИ</string>
+    <string name="chart_latency">Задержка</string>
+    <string name="perf_report_button">ОТЧЁТ</string>
+    <string name="perf_report_copied">Отчёт в буфере — вставь в чат</string>
+    <string name="perm_sheet_title">Доступ «Поверх окон»</string>
+    <string name="perm_sheet_text">HUD рисуется поверх других приложений. Для этого Android требует разрешение «Поверх окон». Без него индикатор в статус-баре работать не будет.</string>
+    <string name="perm_allow">РАЗРЕШИТЬ</string>
+    <string name="perm_later">ОТЛОЖИТЬ</string>
+    <string name="perm_allow_hint">Разрешить — откроется системная страница доступа</string>
+    <string name="perm_later_hint">Отложить — закрыть, язычок останется у края</string>
+    <string name="caption_text_size">РАЗМЕР ТЕКСТА HUD</string>
+    <string name="caption_position">ПОЗИЦИЯ HUD</string>
+    <string name="footer_saving">Сохраняем…</string>
+    <string name="rep_title">netHUD — отчёт</string>
+    <string name="rep_sheet_open">шторка открыта</string>
+    <string name="rep_sheet_closed">шторка закрыта</string>
+    <string name="rep_perm_on">разрешение выдано</string>
+    <string name="rep_perm_off">разрешения нет</string>
+    <string name="rep_resources">Ресурсы</string>
+    <string name="rep_col_window">Окно</string>
+    <string name="rep_col_cycles">Циклы</string>
+    <string name="rep_col_probes">Пробы</string>
+    <string name="rep_col_time">Время</string>
+    <string name="rep_row_open">Открыто</string>
+    <string name="rep_row_min">Свёрнуто</string>
+    <string name="rep_nodata">нет данных</string>
+    <string name="rep_fresh">⚠ окно моложе 10 с — цифры ненадёжны</string>
+    <string name="rep_where_line">Куда уходит время: интерфейс и отрисовка %1$s, пробы %2$s, прочее %3$s. Весь SoC — %4$s, ядро %5$d — %6$s.</string>
+    <string name="rep_budget_ok">**Вердикт: бюджет фона выполнен (%1$s из 3%%).**</string>
+    <string name="rep_budget_fail">**Вердикт: бюджет фона превышен (%1$s при лимите 3%%).**</string>
+    <string name="rep_budget_nodata">**Вердикт: фоновое окно ещё не набрано.**</string>
+    <string name="rep_net">Сеть за окно</string>
+    <string name="rep_net_verdict">Вердикт: %1$s — %2$s</string>
+    <string name="rep_net_latency">Задержка: сейчас %1$s мс · P50 %2$s · P95 %3$s · джиттер %4$s</string>
+    <string name="rep_net_events">Событий: просадок %1$d, фризов %2$d, потерь ответа %3$d, обрывов сети %4$d</string>
+    <string name="rep_minute">За последнюю минуту</string>
+    <string name="rep_seg_b">Свёрнуто</string>
+    <string name="rep_seg_c">Экран</string>
+    <string name="rep_seg_o">Шторка</string>
+    <string name="rep_seg_line">%1$s %2$d с — в среднем %3$s, пик %4$s</string>
+    <string name="rep_raw">Технические ряды</string>
+    <string name="rep_per_min">/мин</string>
+</resources>

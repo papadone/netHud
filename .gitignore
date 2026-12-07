@@ -1,0 +1,51 @@
+# Build outputs, SDKs and local tools
+/build/
+/.tools/
+/.signing/
+/Android/
+/local.properties
+/.gradle/
+*.apk
+*.aab
+*.apks
+*.apk.sha256
+*.dex
+*.class
+*.jar
+
+# Credentials and private signing material
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.pass
+*.token
+*.credentials
+credentials.json
+secrets.json
+/.aws/
+/.ssh/
+
+# Machine / agent / editor configuration
+/.agents/
+/.codex/
+/.idea/
+/.vscode/
+/AGENTS.md
+.DS_Store
+*~
+
+# Generated test output and caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+/docs/evidence/
+/log/
+/logs/
+*.log
+/файлообменник/

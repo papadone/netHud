@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="simulation_scenario">SCENARIO</string>
+    <string name="simulation_start">START</string>
+    <string name="simulation_reset">RESET</string>
+    <string name="sim_scenario_perfect_network">PERFECT NETWORK</string>
+    <string name="sim_scenario_real_home_wifi">HOME WI-FI</string>
+    <string name="sim_scenario_congested_wifi">CONGESTED WI-FI</string>
+    <string name="sim_scenario_weak_signal">WEAK SIGNAL</string>
+    <string name="sim_scenario_packet_loss">PACKET LOSS</string>
+    <string name="sim_scenario_micro_freezes">MICRO FREEZES</string>
+    <string name="sim_scenario_long_freeze">LONG FREEZE</string>
+    <string name="sim_scenario_network_handoff">NETWORK HANDOFF</string>
+    <string name="sim_scenario_no_internet">NO INTERNET</string>
+    <string name="sim_scenario_idle_background">IDLE BACKGROUND</string>
+    <string name="sim_scenario_mobile_field_network">MOBILE FIELD NETWORK</string>
+    <string name="sim_mode">Simulation mode</string>
+    <string name="sim_scenario_stress_combo">Stress combo</string>
+    <string name="sim_inject_drop">DROP</string>
+    <string name="sim_inject_spike">SPIKE</string>
+    <string name="sim_inject_freeze">FREEZE</string>
+    <string name="sim_inject_loss">LOSS</string>
+    <string name="sim_inject_dip">DIP</string>
+</resources>

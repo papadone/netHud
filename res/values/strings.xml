@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NetHUD</string>
+
+    <string name="autostart">Autostart</string>
+
+
+    <string name="network_mobile">Mobile</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_ethernet">Ethernet</string>
+    <string name="network_usb">USB</string>
+    <string name="network_none">No connection</string>
+
+    <string name="incoming">↓ Incoming</string>
+    <string name="outgoing">↑ Outgoing</string>
+
+    <string name="response_section_title">CHANNEL QUALITY</string>
+    <string name="speed_drops">Drops</string>
+    <string name="response_freezes">Freezes</string>
+    <string name="response_no_reply">No response</string>
+    <string name="response_loss">LOSS</string>
+    <string name="response_ms">%1$d ms</string>
+
+    <string name="process_cpu_section">CPU USAGE</string>
+    <string name="window_active">WINDOW: OPEN</string>
+    <string name="window_background">WINDOW: MINIMIZED</string>
+    <string name="load_cpu">CPU</string>
+    <string name="load_cycles">Poll cycles</string>
+    <string name="load_https">HTTPS probes</string>
+    <string name="load_window">Window time</string>
+    <string name="load_rate_value">%1$.0f/min</string>
+    <string name="font_size_px">%1$.0f px</string>
+
+    <string name="chart_minus_60">−60 s</string>
+    <string name="chart_minus_30">−30 s</string>
+    <string name="chart_now">now</string>
+    <string name="chart_no_probe_data">Waiting for probe data</string>
+    <string name="chart_probe_sensors_disabled">Probe sensors disabled</string>
+
+    <string name="overlay_settings_error_title">Unable to open settings</string>
+    <string name="overlay_settings_error_message">Unable to open the permission screen automatically.
+
+Open Android settings and find NetHUD in the app list. Then open “Display over other apps” and enable it.
+
+A typical path is:
+Settings → Apps → App info → NetHUD → Display over other apps
+
+Menu names may differ between devices.</string>
+    <string name="open_settings">OPEN SETTINGS</string>
+    <string name="close">CLOSE</string>
+
+    <string name="notification_title">NetHUD</string>
+    <string name="notification_active">HUD active</string>
+    <string name="hud_inet_off">INET OFF</string>
+
+    <plurals name="count_times">
+        <item quantity="one">%1$d time</item>
+        <item quantity="other">%1$d times</item>
+    </plurals>
+
+    <string name="ui_settings_title">Interface</string>
+    <string name="ui_language">Language</string>
+    <string name="ui_theme">Theme</string>
+
+    <string name="language_system">System default</string>
+    <string name="language_russian">Русский</string>
+    <string name="language_english">English</string>
+
+    <string name="theme_dark">Dark</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_light">Light</string>
+    <string name="latency_section">LATENCY</string>
+    <string name="current_latency">CURRENT LATENCY</string>
+    <string name="verdict_ok">STABLE</string>
+    <string name="verdict_warning">UNSTABLE</string>
+    <string name="verdict_freeze">FREEZE</string>
+    <string name="verdict_error">NO NET</string>
+    <string name="verdict_unknown">NO DATA</string>
+    <string name="reason_ok">Channel healthy</string>
+    <string name="reason_no_net">No connection</string>
+    <string name="reason_rate_freeze">Throughput collapsed</string>
+    <string name="reason_probes_lost">Probes not answering</string>
+    <string name="reason_rate_unstable">Unstable throughput</string>
+    <string name="reason_probe_lost">Losing responses</string>
+    <string name="reason_slow">High latency</string>
+    <string name="reason_no_data">Sensors idle</string>
+    <string name="stat_p50">P50</string>
+    <string name="stat_p95">P95</string>
+    <string name="stat_jitter">JITTER</string>
+    <string name="process_diag">RESOURCE USAGE</string>
+    <string name="hud_section">HUD</string>
+    <string name="show_hud">Show HUD</string>
+    <string name="ping_in_hud">Ping in HUD</string>
+    <string name="sensors_section">SENSORS &amp; DIAGNOSTICS</string>
+    <string name="show_cpu">Show process CPU</string>
+    <string name="overlay_permission_row">Draw over apps</string>
+    <string name="interface_section">INTERFACE</string>
+    <string name="theme_label">Theme</string>
+    <string name="language_label">Language</string>
+    <string name="theme_graphite">Graphite</string>
+    <string name="lang_system">System</string>
+    <string name="lang_ru">Русский</string>
+    <string name="lang_en">English</string>
+    <string name="footer_version">Version %1$s</string>
+    <string name="footer_build">Build S5</string>
+    <string name="footer_saved">Saved</string>
+    <string name="incoming_speed">Incoming speed</string>
+    <string name="outgoing_speed">Outgoing speed</string>
+    <string name="load_where">WHERE TIME GOES</string>
+    <string name="load_soc">Whole SoC</string>
+    <string name="load_core">Core %1$d</string>
+    <string name="load_thread_main">UI &amp; rendering</string>
+    <string name="load_thread_probes">Probe threads</string>
+    <string name="load_thread_other">Other threads</string>
+    <string name="charts_section">CHARTS</string>
+    <string name="chart_latency">Latency</string>
+    <string name="perf_report_button">REPORT</string>
+    <string name="perf_report_copied">Report copied — paste to chat</string>
+    <string name="perm_sheet_title">"Draw over apps" access</string>
+    <string name="perm_sheet_text">The HUD is drawn on top of other apps. Android requires the "Draw over other apps" permission for this. Without it the status bar indicator cannot work.</string>
+    <string name="perm_allow">ALLOW</string>
+    <string name="perm_later">LATER</string>
+    <string name="perm_allow_hint">Allow — opens the system access page</string>
+    <string name="perm_later_hint">Later — close, the tab stays at the edge</string>
+    <string name="caption_text_size">HUD TEXT SIZE</string>
+    <string name="caption_position">HUD POSITION</string>
+    <string name="footer_saving">Saving…</string>
+    <string name="rep_title">netHUD — report</string>
+    <string name="rep_sheet_open">sheet open</string>
+    <string name="rep_sheet_closed">sheet closed</string>
+    <string name="rep_perm_on">permission granted</string>
+    <string name="rep_perm_off">permission missing</string>
+    <string name="rep_resources">Resources</string>
+    <string name="rep_col_window">Window</string>
+    <string name="rep_col_cycles">Cycles</string>
+    <string name="rep_col_probes">Probes</string>
+    <string name="rep_col_time">Time</string>
+    <string name="rep_row_open">Open</string>
+    <string name="rep_row_min">Minimized</string>
+    <string name="rep_nodata">no data</string>
+    <string name="rep_fresh">⚠ window under 10 s — numbers unreliable</string>
+    <string name="rep_where_line">Where time goes: UI &amp; rendering %1$s, probes %2$s, other %3$s. Whole SoC — %4$s, core %5$d — %6$s.</string>
+    <string name="rep_budget_ok">**Verdict: background budget met (%1$s of 3%%).**</string>
+    <string name="rep_budget_fail">**Verdict: background budget exceeded (%1$s vs 3%% limit).**</string>
+    <string name="rep_budget_nodata">**Verdict: background window not collected yet.**</string>
+    <string name="rep_net">Network over the window</string>
+    <string name="rep_net_verdict">Verdict: %1$s — %2$s</string>
+    <string name="rep_net_latency">Latency: now %1$s ms · P50 %2$s · P95 %3$s · jitter %4$s</string>
+    <string name="rep_net_events">Events: drops %1$d, freezes %2$d, lost responses %3$d, network losses %4$d</string>
+    <string name="rep_minute">Last minute</string>
+    <string name="rep_seg_b">Minimized</string>
+    <string name="rep_seg_c">Screen</string>
+    <string name="rep_seg_o">Sheet</string>
+    <string name="rep_seg_line">%1$s %2$d s — avg %3$s, peak %4$s</string>
+    <string name="rep_raw">Raw rows</string>
+    <string name="rep_per_min">/min</string>
+</resources>
