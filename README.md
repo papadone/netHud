@@ -46,16 +46,17 @@ Real screenshots from a Development build running on Android. Traffic stability 
 <p align="center">No connection · HUD settings · CPU diagnostics</p>
 
 ## Download
+[NetHUD v0.6.5 release notes](https://github.com/papadone/netHud/releases/tag/v0.6.5)
 
-- [Release APK v0.6.4 — everyday use](https://github.com/papadone/netHud/releases/download/v0.6.4/NetHUD-0.6.4-release.apk)
-- [Development APK v0.6.4 — network simulator and additional diagnostics](https://github.com/papadone/netHud/releases/download/v0.6.4/NetHUD-0.6.4-dev.apk)
-- [SHA-256 checksums](https://github.com/papadone/netHud/releases/download/v0.6.4/SHA256SUMS)
+
+- [Release APK v0.6.5 — everyday use](https://github.com/papadone/netHud/releases/download/v0.6.5/NetHUD-0.6.5-release.apk)
+- [SHA-256 checksums](https://github.com/papadone/netHud/releases/download/v0.6.5/SHA256SUMS)
 
 ## Getting started
 
 NetHUD requires **Android 12 or later**. No root access is required, and you can use it alongside your existing VPN.
 
-1. Download and install the [Release APK](https://github.com/papadone/netHud/releases/download/v0.6.4/NetHUD-0.6.4-release.apk).
+1. Download and install the [Release APK](https://github.com/papadone/netHud/releases/download/v0.6.5/NetHUD-0.6.5-release.apk).
 2. Open NetHUD and grant the Android permission to display over other apps.
 3. Enable the HUD and adjust its position and displayed metrics.
 

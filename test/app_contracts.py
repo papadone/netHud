@@ -17,8 +17,8 @@ class Contracts(unittest.TestCase):
     def test_apk_version_metadata(self):
         attrs=ET.parse(ROOT/'AndroidManifest.xml').getroot().attrib
         ns='{http://schemas.android.com/apk/res/android}'
-        self.assertEqual(attrs[ns+'versionName'],'0.6.4')
-        self.assertEqual(attrs[ns+'versionCode'],'604')
+        self.assertEqual(attrs[ns+'versionName'],'0.6.5')
+        self.assertEqual(attrs[ns+'versionCode'],'605')
     def test_notification_declaration(self):
         names=[e.attrib['{http://schemas.android.com/apk/res/android}name'] for e in ET.parse(ROOT/'AndroidManifest.xml').getroot().findall('uses-permission')]
         self.assertEqual(names.count('android.permission.POST_NOTIFICATIONS'),1)

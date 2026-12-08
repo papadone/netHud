@@ -106,9 +106,8 @@ public class Context {
 'com/nethud/app/UiResources.java': '''package com.nethud.app;public class UiResources {public static android.content.Context context(android.content.Context c,String l){return c;}}''',
 'com/nethud/app/ScreenStateReceiver.java': '''package com.nethud.app;public class ScreenStateReceiver {public ScreenStateReceiver(ScreenStateListener l){}}''',
 'com/nethud/app/Receivers.java': '''package com.nethud.app;public class Receivers {public static boolean isScreenInteractive(android.os.PowerManager p){return true;}public static void registerScreen(android.content.Context c,ScreenStateReceiver r){}}''',
-'com/nethud/app/NetMonitor.java': '''package com.nethud.app;public class NetMonitor {public static int acquisitions,releases;public static NetMonitor acquire(android.content.Context c){acquisitions++;return new NetMonitor();}public void release(){releases++;}public NetSnapshot getSnapshot(){return new NetSnapshot();}}''',
-'com/nethud/app/NetSnapshot.java': '''package com.nethud.app;public class NetSnapshot {public double physicalRxRate=1,physicalTxRate=2;public long responseP50=3;public boolean internetOff;}''',
-'com/nethud/app/Format.java': '''package com.nethud.app;public class Format {public static final int STYLE_COMPACT=1;public static String rate(double n,int s){return "1B";}public static String latency(long n,boolean s){return "3ms";}}''',
+'com/nethud/app/NetMonitor.java': '''package com.nethud.app;public class NetMonitor {public static int acquisitions,releases;public static NetMonitor acquire(android.content.Context c){acquisitions++;return new NetMonitor();}public void release(){releases++;}static final NetSnapshot latest=new NetSnapshot();public NetSnapshot getSnapshot(){return latest;}}''',
+'com/nethud/app/NetSnapshot.java': '''package com.nethud.app;public class NetSnapshot {public static final long RESPONSE_UNKNOWN=-2;public double physicalRxRate=100000,physicalTxRate=125000000;public long responseP50=3;public boolean internetOff;}''',
 }
 resources = sorted(locales['values'])
 stubs['com/nethud/app/R.java'] = 'package com.nethud.app;public class R {public static class string {' + ''.join(f'public static final int {n}={i};' for i, n in enumerate(resources)) + '}}'
@@ -128,6 +127,27 @@ public class HudColorSuite {
  prefs.setFontSize(24);prefs.setPosition(false,7,43);prefs.setPosition(true,9,65);prefs.setUiThemeId("light");
  OverlayService service=new OverlayService();service.onCreate();TextView hud=service.wm.attached;
  eq("light theme default white",0xFFFFFFFF,hud.color);eq("font size",24f,hud.size);HudColorUiFixture ui=new HudColorUiFixture(service);
+ prefs.setRxEnabled(true);prefs.setTxEnabled(true);
+ for(boolean bits:new boolean[]{false,true,false}){prefs.setLargeRateBits(bits);refresh(service);
+ eq("immediate rx",true,hud.value.contains(bits?"800Kb↓":"100KB↓"));eq("immediate tx",true,hud.value.contains(bits?"1Gb↑":"125MB↑"));}
+ prefs.setLatencyEnabled(true);
+ NetSnapshot sample=NetMonitor.latest;
+ for(boolean bits:new boolean[]{false,true}){
+  prefs.setLargeRateBits(bits);
+  for(double transition:new double[]{0,0.5,999.5,1050,999950,999950000,99999000000000d}){
+   double raw=transition/(bits?8:1);
+   for(double n:new double[]{Math.nextDown(raw),raw,Math.nextUp(raw),999900,1e13,1e20,Double.MAX_VALUE,Double.NaN,Double.POSITIVE_INFINITY,-1}){
+    sample.physicalRxRate=n;sample.physicalTxRate=n;
+    String expected=Format.largeRate(n,bits).replace(" ","").replace("/s","");
+    eq("compact parity",expected,Format.hudRate(n,bits));
+    eq("seven or fewer",true,expected.length()<=7);
+    refresh(service);
+    String field=" ".repeat(7-expected.length())+expected;
+    eq("fixed arrows and original latency field",field+"↓ "+field+"↑ |    3ms",hud.value);
+   }
+  }
+ }
+ sample.physicalRxRate=100000;sample.physicalTxRate=125000000;
  int acquired=NetMonitor.acquisitions;int[] colors={0xFFFFFFFF,0xFF000000,0xFF808080,0xFF40C4FF,0xFF4CAF50,0xFFFFEB3B,0xFFF44336};
  for(int i=0;i<colors.length;i++){
   eq("palette order",colors[i],HudColors.colorAt(i));eq("palette index",i,HudColors.indexOf(colors[i]));
@@ -159,7 +179,7 @@ with tempfile.TemporaryDirectory(prefix='nethud-hud-color-') as tmp:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
         files.append(path)
-    for name in ['HudColors', 'HudConfig', 'NetHudSettings', 'UiConfig', 'ScreenStateListener', 'PollingIntervals', 'OverlayService']:
+    for name in ['Format', 'HudColors', 'HudConfig', 'NetHudSettings', 'UiConfig', 'ScreenStateListener', 'PollingIntervals', 'OverlayService']:
         files.append(ROOT / f'src/com/nethud/app/{name}.java')
     subprocess.run([str(JDK / 'bin/javac'), '--release', '11', '-encoding', 'UTF-8', '-d', str(work / 'classes'), *map(str, files)], check=True)
     subprocess.run([str(JDK / 'bin/java'), '-cp', str(work / 'classes'), 'com.nethud.app.HudColorSuite'], check=True, timeout=60)

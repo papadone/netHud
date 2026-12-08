@@ -1,6 +1,7 @@
 package com.nethud.app;
 
 import android.app.Activity;
+import android.widget.FrameLayout;
 import android.app.AlertDialog;
 import android.util.Log;
 import android.content.ActivityNotFoundException;
@@ -38,11 +39,22 @@ public class MainActivity extends Activity implements
     protected void onCreate(Bundle state) {
         super.onCreate(state);
 
+        if (state != null) DashboardView.restoreScreen(state.getBoolean("settings_open"));
         handler = new Handler(Looper.getMainLooper());
         settings = new NetHudSettings(this);
 
         applyUiConfig(
                 settings.getUiConfig());
+        if (state != null) dashboard.restoreSettingsOffset(state.getInt("settings_scroll"));
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (dashboard != null) {
+            state.putBoolean("settings_open", dashboard.isSettingsOpen());
+            state.putInt("settings_scroll", dashboard.settingsOffset());
+        }
     }
 
     public void setUiLanguage(
@@ -80,6 +92,8 @@ public class MainActivity extends Activity implements
     private void applyUiConfig(
             UiConfig config) {
 
+        if (uiConfig != null && config != null && uiConfig.themeId.equals(config.themeId)
+                && uiConfig.languageId.equals(config.languageId)) return;
         uiConfig =
                 config != null
                         ? config
@@ -92,14 +106,19 @@ public class MainActivity extends Activity implements
                         this,
                         uiConfig.languageId);
 
+        FrameLayout root = new FrameLayout(this);
         DashboardView next =
                 new DashboardView(
                         this,
                         uiConfig,
-                        this);
+                        this,
+                        root);
 
+        root.addView(next);
+        next.installPanels();
+        if (dashboard != null) next.restoreFrom(dashboard);
         dashboard = next;
-        setContentView(next);
+        setContentView(root);
 
         next.refreshPermissionState();
 

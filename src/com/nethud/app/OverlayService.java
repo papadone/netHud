@@ -241,10 +241,10 @@ public class OverlayService extends Service implements
     }
 
     private void appendFixedField(
-            String value) {
+            String value, int width) {
 
         for (int i = value.length();
-             i < 6;
+             i < width;
              i++) {
 
             hudTextBuilder.append('\u00A0');
@@ -263,9 +263,7 @@ public class OverlayService extends Service implements
 
         if (config.rxEnabled) {
             appendFixedField(
-                    Format.rate(
-                            rxRate,
-                            Format.STYLE_COMPACT));
+                    Format.hudRate(rxRate, config.largeRateBits), 7);
 
             hudTextBuilder.append("↓");
         }
@@ -276,9 +274,7 @@ public class OverlayService extends Service implements
             }
 
             appendFixedField(
-                    Format.rate(
-                            txRate,
-                            Format.STYLE_COMPACT));
+                    Format.hudRate(txRate, config.largeRateBits), 7);
 
             hudTextBuilder.append("↑");
         }
@@ -296,7 +292,7 @@ public class OverlayService extends Service implements
                 appendFixedField(
                         Format.latency(
                                 latency,
-                                true));
+                                true), 6);
             }
         }
 
@@ -600,6 +596,12 @@ public class OverlayService extends Service implements
                            intent.getAction())) {
 
             applySettingsToHud();
+            if (hudAttached && netMonitor != null) {
+                NetSnapshot latest = netMonitor.getSnapshot();
+                lastHudText = buildHudText(latest.physicalRxRate, latest.physicalTxRate,
+                        latest.responseP50, latest.internetOff);
+                hudView.setText(lastHudText);
+            }
 
             startForeground(
                     NOTIFICATION_ID,

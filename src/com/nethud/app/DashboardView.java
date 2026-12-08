@@ -56,6 +56,7 @@ public final class DashboardView extends LinearLayout
     private final int semanticError;
     private final int semanticInfo;
     private final int semanticNoData;
+    private NetHistorySnapshot pendingHistory;
     private View dashboardPage;
 
     private HudSwitch hudToggle;
@@ -145,7 +146,7 @@ public final class DashboardView extends LinearLayout
      * снизу. Жест вниз от верхней зоны или тап по
      * ручке убирает; затемнение ловит тап мимо.
      */
-    private FrameLayout diagSheetHost;
+    private final FrameLayout diagSheetHost;
     private View bottomGestureCatcher;
     private View rightGestureCatcher;
     private float gestureDownX;
@@ -161,6 +162,7 @@ public final class DashboardView extends LinearLayout
     private TextView langSystemOption;
     private TextView langRuOption;
     private TextView langEnOption;
+    private HudSwitch bitsToggle;
     private View exit;
 
     private final Handler moveHandler =
@@ -243,12 +245,14 @@ public final class DashboardView extends LinearLayout
     public DashboardView(
             Activity owner,
             UiConfig uiConfig,
-            DashboardHost host) {
+            DashboardHost host,
+            FrameLayout panelHost) {
 
         super(owner);
 
         this.owner = owner;
         this.host = host;
+        this.diagSheetHost = panelHost;
         this.settings = new NetHudSettings(owner);
 
         UiConfig config =
@@ -371,47 +375,16 @@ public final class DashboardView extends LinearLayout
 
         settingsOpen = settingsOpenSticky;
 
-        settingsContent = createSettingsContent();
+        settingsContent = col();
 
         settingsScroll = wrapInScroll(settingsContent);
         settingsScroll.setVisibility(GONE);
 
-// #if DEVELOPMENT
-        simulationPanel = createSimulationPanel();
-
-        addView(
-                simulationPanel,
-                lp(
-                        LayoutParams.MATCH_PARENT,
-                        LayoutParams.WRAP_CONTENT));
-// #endif
-
-        dashboardPage = createDashboardPage();
-
-        addView(
-                dashboardPage,
-                lp(
-                        LayoutParams.MATCH_PARENT,
-                        0,
-                        1));
-
-        processDiagBlockView =
-                createProcessDiagBlock();
-
-        LinearLayout.LayoutParams diagParams =
-                lp(
-                        LayoutParams.MATCH_PARENT,
-                        LayoutParams.WRAP_CONTENT);
-
-        diagParams.topMargin = dp(14);
-
-        addView(
-                processDiagBlockView,
-                diagParams);
+        if (!settingsOpen) createMainContent();
 
         /*
          * Настройки живут оверлеем в контент-фрейме
-         * (см. ensureSheetHost): поверх главного,
+         * (см. installPanels): поверх главного,
          * с фоном темы, едут по translationX.
          */
         settingsScroll.setBackgroundColor(
@@ -479,15 +452,53 @@ public final class DashboardView extends LinearLayout
                     }
                 });
 
-        ensureSheetHost();
-
-        refreshSettings();
     }
 
-    /*
-     * Скролл-страховка: невидима, когда контент
-     * влезает, спасает на низких экранах.
-     */
+    private void createMainContent() {
+// #if DEVELOPMENT
+        simulationPanel = createSimulationPanel();
+
+        addView(
+                simulationPanel,
+                lp(
+                        LayoutParams.MATCH_PARENT,
+                        LayoutParams.WRAP_CONTENT));
+// #endif
+
+        dashboardPage = createDashboardPage();
+
+        addView(
+                dashboardPage,
+                lp(
+                        LayoutParams.MATCH_PARENT,
+                        0,
+                        1));
+
+        processDiagBlockView =
+                createProcessDiagBlock();
+
+        LinearLayout.LayoutParams diagParams =
+                lp(
+                        LayoutParams.MATCH_PARENT,
+                        LayoutParams.WRAP_CONTENT);
+
+        diagParams.topMargin = settingsGap();
+
+        addView(
+                processDiagBlockView,
+                diagParams);
+
+    }
+
+    private void ensureMainContent() {
+        boolean created = dashboardPage == null;
+        if (created) createMainContent();
+        updateDashboard(perfNet, perfForeground, perfBackground);
+        if (pendingHistory != null) updateGraphs(pendingHistory);
+        pendingHistory = null;
+        if (created) refreshSettings();
+    }
+
     private View wrapInScroll(View content) {
         android.widget.ScrollView scroll =
                 new android.widget.ScrollView(owner);
@@ -505,58 +516,83 @@ public final class DashboardView extends LinearLayout
         return scroll;
     }
 
-    private LinearLayout createSettingsContent() {
-        LinearLayout page = col();
+    private static final int SETTINGS_SIDE_DP = 14;
+    private static final int CONTROL_GAP_DP = 6;
+    private int settingsColumnWidthDp;
 
-        page.addView(sectionCaption(
+    private int settingsGap() {
+        Configuration c = getResources().getConfiguration();
+        return dp(c.screenHeightDp < 720 || c.screenWidthDp < 380 || c.fontScale > 1f ? 3 : 6);
+    }
+
+    private void createSettingsContent() {
+        LinearLayout page = settingsContent;
+        Configuration c = getResources().getConfiguration();
+        int side = dp(SETTINGS_SIDE_DP);
+        page.setPadding(side, 0, side, 0);
+        boolean wide = c.screenWidthDp >= 720 * Math.max(1f, c.fontScale);
+        settingsColumnWidthDp = (c.screenWidthDp - 2 * SETTINGS_SIDE_DP) / (wide ? 2 : 1);
+        LinearLayout first = page;
+        LinearLayout second = page;
+        if (wide) {
+            LinearLayout columns = row(Gravity.TOP);
+            columns.setBaselineAligned(false);
+            first = col();
+            second = col();
+            columns.addView(first, lp(0, LayoutParams.WRAP_CONTENT, 1));
+            columns.addView(second, lp(0, LayoutParams.WRAP_CONTENT, 1));
+            page.addView(columns);
+        }
+
+        first.addView(sectionCaption(
                 text(R.string.hud_section)));
 
-        page.addView(
+        first.addView(
                 createSettingsHudSection(),
                 lp(
                         LayoutParams.MATCH_PARENT,
                         LayoutParams.WRAP_CONTENT));
 
-        page.addView(settingsDivider());
+        first.addView(settingsDivider());
 
-        page.addView(sectionCaption(
+        first.addView(sectionCaption(
                 text(R.string.charts_section)));
 
-        page.addView(
+        first.addView(
                 createSettingsChartsSection(),
                 lp(
                         LayoutParams.MATCH_PARENT,
                         LayoutParams.WRAP_CONTENT));
 
-        page.addView(settingsDivider());
+        if (!wide) second.addView(settingsDivider());
 
-        page.addView(
+        second.addView(
                 createHudColorRow(),
-                lp(LayoutParams.MATCH_PARENT, dp(48)));
+                lp(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
-        page.addView(
+        second.addView(
                 createHudPage(),
                 lp(
                         LayoutParams.MATCH_PARENT,
                         LayoutParams.WRAP_CONTENT));
 
-        page.addView(settingsDivider());
+        second.addView(settingsDivider());
 
-        page.addView(sectionCaption(
+        second.addView(sectionCaption(
                 text(R.string.sensors_section)));
 
-        page.addView(
+        second.addView(
                 createSettingsSensorsSection(),
                 lp(
                         LayoutParams.MATCH_PARENT,
                         LayoutParams.WRAP_CONTENT));
 
-        page.addView(settingsDivider());
+        second.addView(settingsDivider());
 
-        page.addView(sectionCaption(
+        second.addView(sectionCaption(
                 text(R.string.interface_section)));
 
-        page.addView(
+        second.addView(
                 createSettingsInterfaceSection(),
                 lp(
                         LayoutParams.MATCH_PARENT,
@@ -571,18 +607,18 @@ public final class DashboardView extends LinearLayout
                         LayoutParams.MATCH_PARENT,
                         dp(30));
 
-        footerParams.bottomMargin = dp(12);
+        footerParams.bottomMargin = settingsGap();
 
         page.addView(
                 createSettingsFooter(),
                 footerParams);
 
-        return page;
+
     }
 
     private TextView sectionCaption(String title) {
         TextView view = compactCaption(title);
-        view.setPadding(dp(14), dp(12), dp(14), dp(4));
+        view.setPadding(0, settingsGap(), 0, 0);
         return view;
     }
 
@@ -590,7 +626,7 @@ public final class DashboardView extends LinearLayout
         View line = divider();
         LinearLayout.LayoutParams params =
                 lp(LayoutParams.MATCH_PARENT, dp(1));
-        params.topMargin = dp(6);
+        params.topMargin = settingsGap() / 2;
         return wrap(line, params);
     }
 
@@ -617,69 +653,27 @@ public final class DashboardView extends LinearLayout
         rxToggle.setOnClickListener(this);
         txToggle.setOnClickListener(this);
 
-        LinearLayout section = row(Gravity.TOP);
-
-        LinearLayout leftColumn = col();
-
-        leftColumn.addView(
-                iconRow(
-                        R.drawable.ic_show_hud,
-                        text(R.string.show_hud),
-                        hudToggle),
-                lp(LayoutParams.MATCH_PARENT, dp(34)));
-
-        leftColumn.addView(
-                iconRow(
-                        R.drawable.ic_autostart,
-                        text(R.string.autostart),
-                        autostartToggle),
-                lp(LayoutParams.MATCH_PARENT, dp(34)));
-
-        leftColumn.addView(
-                iconRow(
-                        R.drawable.ic_ping,
-                        text(R.string.ping_in_hud),
-                        latencyToggle),
-                lp(LayoutParams.MATCH_PARENT, dp(34)));
-
-        section.addView(
-                leftColumn,
-                lp(0, LayoutParams.WRAP_CONTENT, 1));
-
-        View middle = divider();
-
-        LinearLayout.LayoutParams middleParams =
-                lp(dp(1), dp(86));
-
-        middleParams.topMargin = dp(6);
-
-        section.addView(middle, middleParams);
-
-        LinearLayout rightColumn = col();
-
-        rightColumn.addView(
-                iconRow(
-                        R.drawable.ic_incoming,
-                        text(R.string.incoming)
-                                .replace("↓", "")
-                                .trim(),
-                        rxToggle),
-                lp(LayoutParams.MATCH_PARENT, dp(34)));
-
-        rightColumn.addView(
-                iconRow(
-                        R.drawable.ic_outgoing,
-                        text(R.string.outgoing)
-                                .replace("↑", "")
-                                .trim(),
-                        txToggle),
-                lp(LayoutParams.MATCH_PARENT, dp(34)));
-
-        section.addView(
-                rightColumn,
-                lp(0, LayoutParams.WRAP_CONTENT, 1));
-
+        bitsToggle = toggle();
+        bitsToggle.setOnClickListener(this);
+        LinearLayout section = col();
+        addHudRow(section, iconRow(R.drawable.ic_show_hud, text(R.string.show_hud), hudToggle),
+                iconRow(R.drawable.ic_incoming, text(R.string.incoming).replace("↓", "").trim(), rxToggle));
+        addHudRow(section, iconRow(R.drawable.ic_autostart, text(R.string.autostart), autostartToggle),
+                iconRow(R.drawable.ic_outgoing, text(R.string.outgoing).replace("↑", "").trim(), txToggle));
+        addHudRow(section, iconRow(R.drawable.ic_ping, text(R.string.ping_in_hud), latencyToggle),
+                iconRow(R.drawable.ic_incoming, text(R.string.large_rate_bits), bitsToggle));
         return section;
+    }
+
+    private void addHudRow(LinearLayout section, View left, View right) {
+        LinearLayout pair = row(Gravity.CENTER_VERTICAL);
+        pair.setBaselineAligned(false);
+        pair.addView(left, lp(0, LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout.LayoutParams separator = lp(dp(1), LayoutParams.MATCH_PARENT);
+        separator.leftMargin = separator.rightMargin = dp(3);
+        pair.addView(divider(), separator);
+        pair.addView(right, lp(0, LayoutParams.WRAP_CONTENT, 1));
+        section.addView(pair);
     }
 
     /*
@@ -700,7 +694,7 @@ public final class DashboardView extends LinearLayout
                                 .replace("↓", "")
                                 .trim(),
                         chartRxToggle),
-                lp(LayoutParams.MATCH_PARENT, dp(34)));
+                lp(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         chartTxToggle = toggle();
         chartTxToggle.setOnClickListener(this);
@@ -712,7 +706,7 @@ public final class DashboardView extends LinearLayout
                                 .replace("↑", "")
                                 .trim(),
                         chartTxToggle),
-                lp(LayoutParams.MATCH_PARENT, dp(34)));
+                lp(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         chartLatencyToggle = toggle();
         chartLatencyToggle.setOnClickListener(this);
@@ -722,7 +716,7 @@ public final class DashboardView extends LinearLayout
                         R.drawable.ic_ping,
                         text(R.string.chart_latency),
                         chartLatencyToggle),
-                lp(LayoutParams.MATCH_PARENT, dp(34)));
+                lp(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         return section;
     }
@@ -739,7 +733,7 @@ public final class DashboardView extends LinearLayout
                         R.drawable.ic_simulation,
                         text(R.string.sim_mode),
                         simulationToggle),
-                lp(LayoutParams.MATCH_PARENT, dp(34)));
+                lp(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 // #endif
 
         cpuToggle = toggle();
@@ -750,7 +744,7 @@ public final class DashboardView extends LinearLayout
                         R.drawable.ic_cpu,
                         text(R.string.show_cpu),
                         cpuToggle),
-                lp(LayoutParams.MATCH_PARENT, dp(34)));
+                lp(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         permissionSwitch = new HudSwitch(owner, theme);
         permissionSwitch.setActiveColor(
@@ -776,7 +770,7 @@ public final class DashboardView extends LinearLayout
 
         section.addView(
                 permRow,
-                lp(LayoutParams.MATCH_PARENT, dp(34)));
+                lp(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         return section;
     }
@@ -784,8 +778,8 @@ public final class DashboardView extends LinearLayout
     private TextView selectorOption(String label) {
         TextView view = textView();
         view.setText(label);
-        view.setTextSize(
-                TypedValue.COMPLEX_UNIT_DIP, 11);
+        view.setMinimumHeight(dp(34));
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         view.setTypeface(
                 Typeface.MONOSPACE,
                 Typeface.BOLD);
@@ -794,6 +788,23 @@ public final class DashboardView extends LinearLayout
         return view;
     }
 
+
+    private LinearLayout selectorHost(LinearLayout line) {
+        Configuration c = getResources().getConfiguration();
+        if (settingsColumnWidthDp >= 340 * Math.max(1f, c.fontScale)) return line;
+        LinearLayout title = row(Gravity.CENTER_VERTICAL);
+        while (line.getChildCount() > 0) {
+            View child = line.getChildAt(0);
+            line.removeViewAt(0);
+            title.addView(child);
+        }
+        line.setOrientation(VERTICAL);
+        line.addView(title, lp(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        LinearLayout options = row(Gravity.CENTER_VERTICAL);
+        if (settingsColumnWidthDp < 220 * c.fontScale) options.setOrientation(VERTICAL);
+        line.addView(options, lp(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        return options;
+    }
 
     private View createSettingsInterfaceSection() {
         LinearLayout section = col();
@@ -817,9 +828,10 @@ public final class DashboardView extends LinearLayout
                         LayoutParams.WRAP_CONTENT,
                         LayoutParams.MATCH_PARENT);
 
-        optionParams.leftMargin = dp(18);
+        optionParams.leftMargin = dp(CONTROL_GAP_DP);
 
-        themeRow.addView(
+        LinearLayout themeOptions = selectorHost(themeRow);
+        themeOptions.addView(
                 themeAmoledOption,
                 optionParams);
 
@@ -828,9 +840,9 @@ public final class DashboardView extends LinearLayout
                         LayoutParams.WRAP_CONTENT,
                         LayoutParams.MATCH_PARENT);
 
-        optionParams2.leftMargin = dp(18);
+        optionParams2.leftMargin = dp(CONTROL_GAP_DP);
 
-        themeRow.addView(
+        themeOptions.addView(
                 themeGraphiteOption,
                 optionParams2);
 
@@ -843,15 +855,15 @@ public final class DashboardView extends LinearLayout
                         LayoutParams.WRAP_CONTENT,
                         LayoutParams.MATCH_PARENT);
 
-        optionParams3.leftMargin = dp(18);
+        optionParams3.leftMargin = dp(CONTROL_GAP_DP);
 
-        themeRow.addView(
+        themeOptions.addView(
                 themeLightOption,
                 optionParams3);
 
         section.addView(
                 themeRow,
-                lp(LayoutParams.MATCH_PARENT, dp(34)));
+                lp(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         langSystemOption =
                 selectorOption(
@@ -869,6 +881,7 @@ public final class DashboardView extends LinearLayout
                         text(R.string.language_label),
                         null);
 
+        LinearLayout langOptions = selectorHost(langRow);
         for (TextView option : new TextView[] {
                 langSystemOption,
                 langRuOption,
@@ -879,14 +892,14 @@ public final class DashboardView extends LinearLayout
                             LayoutParams.WRAP_CONTENT,
                             LayoutParams.MATCH_PARENT);
 
-            params.leftMargin = dp(18);
+            params.leftMargin = dp(CONTROL_GAP_DP);
 
-            langRow.addView(option, params);
+            langOptions.addView(option, params);
         }
 
         section.addView(
                 langRow,
-                lp(LayoutParams.MATCH_PARENT, dp(34)));
+                lp(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         return section;
     }
@@ -895,7 +908,7 @@ public final class DashboardView extends LinearLayout
         LinearLayout footer =
                 row(Gravity.CENTER_VERTICAL);
 
-        footer.setPadding(dp(16), 0, dp(16), 0);
+        footer.setBaselineAligned(false);
 
         TextView version = textView();
         version.setText(AppVersion.label(uiContext));
@@ -1116,7 +1129,8 @@ public final class DashboardView extends LinearLayout
         LinearLayout rowView =
                 row(Gravity.CENTER_VERTICAL);
 
-        rowView.setPadding(dp(14), 0, dp(6), 0);
+        rowView.setBaselineAligned(false);
+        rowView.setMinimumHeight(dp(34));
 
         rowView.addView(
                 flatIcon(iconRes, text, 18));
@@ -1124,12 +1138,8 @@ public final class DashboardView extends LinearLayout
         TextView labelView = textView();
         labelView.setText(label);
         labelView.setTextColor(text);
-        /*
-         * Размер в dp: плотность настроек не должна
-         * зависеть от системного масштаба шрифта.
-         */
         labelView.setTextSize(
-                TypedValue.COMPLEX_UNIT_DIP, 12);
+                TypedValue.COMPLEX_UNIT_SP, 12);
         labelView.setGravity(
                 Gravity.CENTER_VERTICAL);
         /*
@@ -1138,12 +1148,12 @@ public final class DashboardView extends LinearLayout
          * в полуколонку HUD.
          */
         labelView.setTypeface(Typeface.DEFAULT);
-        labelView.setSingleLine(true);
+        labelView.setSingleLine(false);
 
         LinearLayout.LayoutParams labelParams =
-                lp(0, LayoutParams.MATCH_PARENT, 1);
+                lp(0, LayoutParams.WRAP_CONTENT, 1);
 
-        labelParams.leftMargin = dp(8);
+        labelParams.leftMargin = dp(CONTROL_GAP_DP);
 
         rowView.addView(labelView, labelParams);
 
@@ -1153,7 +1163,9 @@ public final class DashboardView extends LinearLayout
                         switchParams =
                         lp(dp(30), dp(16));
 
-                switchParams.leftMargin = dp(8);
+                switchParams.leftMargin = dp(CONTROL_GAP_DP);
+                rowView.setOnClickListener(v -> trailing.performClick());
+                trailing.setContentDescription(label);
 
                 rowView.addView(
                         trailing,
@@ -1198,7 +1210,11 @@ public final class DashboardView extends LinearLayout
 
     private View createHudColorRow() {
         LinearLayout colorRow = row(Gravity.CENTER_VERTICAL);
-        colorRow.setPadding(dp(14), 0, dp(14), 0);
+        colorRow.setBaselineAligned(false);
+        Configuration config = getResources().getConfiguration();
+        boolean stacked = settingsColumnWidthDp < 350 * Math.max(1f, config.fontScale);
+        LinearLayout swatches = row(Gravity.CENTER_VERTICAL);
+        if (stacked) colorRow.setOrientation(VERTICAL);
 
         TextView label = textView();
         label.setText(text(R.string.hud_text_color));
@@ -1237,8 +1253,10 @@ public final class DashboardView extends LinearLayout
                     dp(20), dp(20), Gravity.CENTER));
 
             hudColorOptions[i] = option;
-            colorRow.addView(option, lp(0, LayoutParams.MATCH_PARENT, 1));
+            swatches.addView(option, lp(0, LayoutParams.MATCH_PARENT, 1));
         }
+        colorRow.addView(swatches, stacked ? lp(LayoutParams.MATCH_PARENT, dp(48))
+                : lp(0, dp(48), 1));
         return colorRow;
     }
 
@@ -1261,6 +1279,9 @@ public final class DashboardView extends LinearLayout
 
     private View createHudPage() {
         LinearLayout lower = row(Gravity.TOP);
+        Configuration c = getResources().getConfiguration();
+        boolean stacked = settingsColumnWidthDp < 180 + 140 * Math.max(1f, c.fontScale);
+        if (stacked) lower.setOrientation(VERTICAL);
 
         // ---------- РАЗМЕР ТЕКСТА HUD ----------
 
@@ -1295,10 +1316,10 @@ public final class DashboardView extends LinearLayout
         fontControls.addView(fontMinus);
 
         LinearLayout.LayoutParams fontValueParams =
-                lp(dp(66), dp(38));
+                lp(0, dp(38), 1);
 
-        fontValueParams.leftMargin = dp(6);
-        fontValueParams.rightMargin = dp(6);
+        fontValueParams.leftMargin = dp(CONTROL_GAP_DP);
+        fontValueParams.rightMargin = dp(CONTROL_GAP_DP);
 
         fontControls.addView(
                 fontValue,
@@ -1309,7 +1330,7 @@ public final class DashboardView extends LinearLayout
         LinearLayout.LayoutParams controlsParams =
                 lp(
                         LayoutParams.MATCH_PARENT,
-                        dp(118));
+                        stacked ? LayoutParams.WRAP_CONTENT : dp(118));
 
         fontControls.setGravity(Gravity.CENTER);
 
@@ -1319,7 +1340,8 @@ public final class DashboardView extends LinearLayout
 
         lower.addView(
                 fontGroup,
-                lp(0, LayoutParams.WRAP_CONTENT, 1));
+                stacked ? lp(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+                        : lp(0, LayoutParams.WRAP_CONTENT, 1));
 
         // ---------- Разделитель ----------
 
@@ -1330,7 +1352,7 @@ public final class DashboardView extends LinearLayout
 
         dividerParams.topMargin = dp(8);
 
-        lower.addView(centerDivider, dividerParams);
+        if (!stacked) lower.addView(centerDivider, dividerParams);
 
         // ---------- ПОЗИЦИЯ HUD ----------
 
@@ -1368,7 +1390,8 @@ public final class DashboardView extends LinearLayout
 
         lower.addView(
                 positionGroup,
-                lp(0, LayoutParams.WRAP_CONTENT, 1));
+                stacked ? lp(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+                        : lp(0, LayoutParams.WRAP_CONTENT, 1));
 
         return lower;
     }
@@ -1422,7 +1445,8 @@ public final class DashboardView extends LinearLayout
                 addStatCell(
                         headerRow,
                         "CPU",
-                        text);
+                        text,
+                        "%");
 
         diagHttps =
                 addStatCell(
@@ -1477,8 +1501,8 @@ public final class DashboardView extends LinearLayout
     /* ============ шторка диагностики ============ */
 
     /*
-     * Общий низ для всех шторок: контент-фрейм
-     * активити и одно затемнение на всех.
+     * Общий низ для всех шторок: контейнер
+     * текущего Dashboard и одно затемнение на всех.
      */
     /*
      * Жестовые зоны релиза 1.1: нижняя полоса —
@@ -1632,8 +1656,48 @@ public final class DashboardView extends LinearLayout
         return Math.max(1, width);
     }
 
+    private void ensureSettingsContent() {
+        if (bitsToggle == null) {
+            createSettingsContent();
+            refreshSettings();
+        }
+    }
+
+    boolean isSettingsOpen() {
+        return settingsOpen;
+    }
+
+    static void restoreScreen(boolean open) {
+        settingsOpenSticky = open;
+    }
+
+    void restoreFrom(DashboardView previous) {
+        restoreSettingsOffset(previous.settingsOffset());
+        perfForegroundMature = previous.perfForegroundMature;
+        perfBackgroundMature = previous.perfBackgroundMature;
+        updateDashboard(previous.perfNet, previous.perfForeground, previous.perfBackground);
+    }
+
+    int settingsOffset() {
+        return settingsScroll.getScrollY();
+    }
+
+    void restoreSettingsOffset(int offset) {
+        if (offset > 0) {
+            settingsScroll.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override public void onLayoutChange(View view, int l, int t, int r, int b,
+                        int oldL, int oldT, int oldR, int oldB) {
+                    view.removeOnLayoutChangeListener(this);
+                    view.scrollTo(0, offset);
+                }
+            });
+        }
+    }
+
     private void beginSettingsDrag() {
         settingsDragging = true;
+        if (settingsOpen) ensureMainContent();
+        ensureSettingsContent();
         applyScreenState();
 
         if (settingsScroll != null &&
@@ -1685,103 +1749,32 @@ public final class DashboardView extends LinearLayout
     }
 
     private void openSettingsScreen() {
+        ensureSettingsContent();
         settingsOpen = true;
         settingsOpenSticky = true;
         applyScreenState();
     }
 
-    private void ensureSheetHost() {
-        if (!(owner instanceof Activity)) {
-            return;
-        }
+    private final Runnable alignWarning = this::alignWarnTab;
+
+    void installPanels() {
+        ensureGestureCatchers();
+        FrameLayout.LayoutParams overlayParams =
+                new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams
+                                .MATCH_PARENT,
+                        FrameLayout.LayoutParams
+                                .MATCH_PARENT);
 
         /*
-         * setContentView вычищает контент-фрейм:
-         * всё, что добавлено до установки контента
-         * (конструктор успевает раньше активити),
-         * отцепляется молча. Поэтому хост берём
-         * всегда актуальный, а отцеплённое
-         * перецепляем.
+         * Шапка с НАЗАД и питанием — всегда
+         * сверху: оверлей начинается под ней.
          */
-        diagSheetHost =
-                ((Activity) owner).findViewById(
-                        android.R.id.content);
+        overlayParams.topMargin = getPaddingTop() + headerRow.getLayoutParams().height;
 
-        ensureGestureCatchers();
-
-        if (settingsScroll != null &&
-            settingsScroll.getParent() !=
-                    diagSheetHost) {
-
-            if (settingsScroll.getParent()
-                    instanceof android.view.ViewGroup) {
-
-                ((android.view.ViewGroup)
-                        settingsScroll.getParent())
-                        .removeView(settingsScroll);
-            }
-
-            FrameLayout.LayoutParams overlayParams =
-                    new FrameLayout.LayoutParams(
-                            FrameLayout.LayoutParams
-                                    .MATCH_PARENT,
-                            FrameLayout.LayoutParams
-                                    .MATCH_PARENT);
-
-            /*
-             * Шапка с НАЗАД и питанием — всегда
-             * сверху: оверлей начинается под ней.
-             */
-            overlayParams.topMargin =
-                    headerRow != null &&
-                    headerRow.getHeight() > 0
-                            ? headerRow.getHeight()
-                            : dp(52);
-
-            diagSheetHost.addView(
-                    settingsScroll,
-                    overlayParams);
-
-            settingsScroll.post(() -> {
-                if (headerRow != null &&
-                    headerRow.getHeight() > 0 &&
-                    settingsScroll
-                            .getLayoutParams()
-                            instanceof FrameLayout
-                                    .LayoutParams) {
-
-                    FrameLayout.LayoutParams live =
-                            (FrameLayout.LayoutParams)
-                                    settingsScroll
-                                            .getLayoutParams();
-
-                    if (live.topMargin !=
-                            headerRow.getHeight()) {
-
-                        live.topMargin =
-                                headerRow.getHeight();
-
-                        settingsScroll
-                                .setLayoutParams(live);
-                    }
-                }
-            });
-        }
-
-
-        if (diagSheetScrim != null) {
-            if (diagSheetScrim.getParent() == null) {
-                diagSheetHost.addView(
-                        diagSheetScrim,
-                        new FrameLayout.LayoutParams(
-                                FrameLayout.LayoutParams
-                                        .MATCH_PARENT,
-                                FrameLayout.LayoutParams
-                                        .MATCH_PARENT));
-            }
-
-            return;
-        }
+        diagSheetHost.addView(
+                settingsScroll,
+                overlayParams);
 
         diagSheetScrim = new View(owner);
         diagSheetScrim.setBackgroundColor(0x8C000000);
@@ -1799,6 +1792,8 @@ public final class DashboardView extends LinearLayout
                 new FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
                         FrameLayout.LayoutParams.MATCH_PARENT));
+        if (settingsOpen) ensureSettingsContent();
+        else refreshSettings();
     }
 
     private GradientDrawable sheetBackground() {
@@ -2078,15 +2073,28 @@ public final class DashboardView extends LinearLayout
         sheet.setTranslationY(dp(4000));
         sheet.setVisibility(VISIBLE);
 
-        sheet.post(() -> {
-            sheet.setTranslationY(
-                    sheet.getHeight());
+        Runnable slideIn = slideInDiagnostics;
+// #if DEVELOPMENT
+        if (sheet == simSheet) {
+            slideIn = slideInSimulation;
+        }
+// #endif
+        sheet.post(slideIn);
+    }
 
-            sheet.animate()
-                    .translationY(0f)
-                    .setDuration(220)
-                    .start();
-        });
+    private final Runnable slideInDiagnostics = () -> slideInBottom(diagSheet);
+// #if DEVELOPMENT
+    private final Runnable slideInSimulation = () -> slideInBottom(simSheet);
+// #endif
+
+    private void slideInBottom(View sheet) {
+        sheet.setTranslationY(
+                sheet.getHeight());
+
+        sheet.animate()
+                .translationY(0f)
+                .setDuration(220)
+                .start();
     }
 
     private void hideSheetView(
@@ -2134,23 +2142,6 @@ public final class DashboardView extends LinearLayout
      */
     private void ensurePermissionSheet() {
         if (permSheet != null) {
-            if (permSheet.getParent() == null) {
-                ensureSheetHost();
-
-                if (diagSheetHost != null) {
-                    diagSheetHost.addView(
-                            permSheet,
-                            permSheet
-                                    .getLayoutParams());
-                }
-            }
-
-            return;
-        }
-
-        ensureSheetHost();
-
-        if (diagSheetHost == null) {
             return;
         }
 
@@ -2350,16 +2341,18 @@ public final class DashboardView extends LinearLayout
         sheet.setTranslationX(dp(4000));
         sheet.setVisibility(VISIBLE);
 
-        sheet.post(() -> {
-            sheet.setTranslationX(
-                    sheet.getWidth());
-
-            sheet.animate()
-                    .translationX(0f)
-                    .setDuration(220)
-                    .start();
-        });
+        sheet.post(slideInPermission);
     }
+
+    private final Runnable slideInPermission = () -> {
+        permSheet.setTranslationX(
+                permSheet.getWidth());
+
+        permSheet.animate()
+                .translationX(0f)
+                .setDuration(220)
+                .start();
+    };
 
     private void hideSideSheet(
             LinearLayout sheet,
@@ -2468,23 +2461,6 @@ public final class DashboardView extends LinearLayout
 
     private void ensureDiagSheet() {
         if (diagSheet != null) {
-            if (diagSheet.getParent() == null) {
-                ensureSheetHost();
-
-                if (diagSheetHost != null) {
-                    diagSheetHost.addView(
-                            diagSheet,
-                            diagSheet
-                                    .getLayoutParams());
-                }
-            }
-
-            return;
-        }
-
-        ensureSheetHost();
-
-        if (diagSheetHost == null) {
             return;
         }
 
@@ -2681,6 +2657,14 @@ public final class DashboardView extends LinearLayout
         return view;
     }
 
+    private TextView metricValueText(String... suffixes) {
+        return new StableMetricView(owner, suffixes);
+    }
+
+    private String responseSuffix() {
+        return text(R.string.response_ms, 0L).substring(1);
+    }
+
     private LinearLayout row() {
         LinearLayout layout = new LinearLayout(owner);
         layout.setOrientation(HORIZONTAL);
@@ -2773,7 +2757,7 @@ public final class DashboardView extends LinearLayout
                 createStateSection(),
                 lp(
                         LayoutParams.MATCH_PARENT,
-                        dp(88)));
+                        LayoutParams.WRAP_CONTENT));
 
         page.addView(sectionDivider());
 
@@ -2797,7 +2781,7 @@ public final class DashboardView extends LinearLayout
                         0,
                         1);
 
-        pingParams.topMargin = dp(22);
+        pingParams.topMargin = settingsGap();
 
         pingSectionView = createPingSection();
 
@@ -2819,6 +2803,14 @@ public final class DashboardView extends LinearLayout
                 row(Gravity.CENTER_VERTICAL);
 
         section.setPadding(dp(10), 0, dp(10), 0);
+        section.setMinimumHeight(dp(88));
+
+        pingNowValue = metricValueText(responseSuffix());
+        ((StableMetricView) pingNowValue).setLargeKpiTextSizes(34.5f, 16.1f, 4);
+        pingNowValue.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        pingNowValue.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        int valueHeight = Math.max(dp(44),
+                (int) Math.ceil(pingNowValue.getPaint().getFontSpacing()));
 
         LinearLayout leftCol = col();
 
@@ -2846,7 +2838,7 @@ public final class DashboardView extends LinearLayout
                 verdictValue,
                 lp(
                         LayoutParams.MATCH_PARENT,
-                        dp(30)));
+                        valueHeight));
 
         verdictSubstatus = textView();
         verdictSubstatus.setTextColor(secondary);
@@ -2870,7 +2862,7 @@ public final class DashboardView extends LinearLayout
 
         TextView rightCaption =
                 compactCaption(
-                        text(R.string.current_latency));
+                        text(R.string.network_response_title));
 
         rightCol.addView(
                 rightCaption,
@@ -2896,27 +2888,25 @@ public final class DashboardView extends LinearLayout
                 latencyWarnIcon,
                 iconParams);
 
-        pingNowValue = textView();
-        pingNowValue.setTextSize(23);
-        pingNowValue.setTypeface(
-                Typeface.MONOSPACE,
-                Typeface.BOLD);
-        pingNowValue.setSingleLine(true);
-        pingNowValue.setGravity(
-                Gravity.CENTER_VERTICAL);
-        pingNowValue.setIncludeFontPadding(false);
-
         valueRow.addView(
                 pingNowValue,
-                lp(
-                        LayoutParams.WRAP_CONTENT,
-                        LayoutParams.MATCH_PARENT));
+                lp(0, LayoutParams.MATCH_PARENT, 1));
 
         rightCol.addView(
                 valueRow,
                 lp(
                         LayoutParams.MATCH_PARENT,
-                        dp(30)));
+                        valueHeight));
+
+        TextView responseSubstatus = textView();
+        responseSubstatus.setText(text(R.string.network_response_substatus));
+        responseSubstatus.setTextColor(secondary);
+        responseSubstatus.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9);
+        responseSubstatus.setTypeface(Typeface.DEFAULT);
+        responseSubstatus.setSingleLine(true);
+        rightCol.addView(
+                responseSubstatus,
+                lp(LayoutParams.MATCH_PARENT, dp(12)));
 
         section.addView(
                 rightCol,
@@ -3148,7 +3138,7 @@ public final class DashboardView extends LinearLayout
                 rxCell,
                 lp(
                         0,
-                        dp(48),
+                        LayoutParams.WRAP_CONTENT,
                         1));
 
         addMetricDivider(
@@ -3159,13 +3149,13 @@ public final class DashboardView extends LinearLayout
                 txCell,
                 lp(
                         0,
-                        dp(48),
+                        LayoutParams.WRAP_CONTENT,
                         1));
 
         LinearLayout.LayoutParams rateParams =
                 lp(
                         LayoutParams.MATCH_PARENT,
-                        dp(48));
+                        LayoutParams.WRAP_CONTENT);
 
         rateParams.topMargin = dp(4);
 
@@ -3266,7 +3256,7 @@ public final class DashboardView extends LinearLayout
                         dp(18)));
 
         value.setTextColor(color);
-        value.setTextSize(21);
+        ((StableMetricView) value).setLargeKpiTextSizes(31.5f, 14.7f, 5);
         value.setTypeface(
                 Typeface.MONOSPACE,
                 Typeface.BOLD);
@@ -3277,13 +3267,15 @@ public final class DashboardView extends LinearLayout
                 value,
                 lp(
                         LayoutParams.MATCH_PARENT,
-                        dp(28)));
+                        Math.max(dp(42),
+                                (int) Math.ceil(value.getPaint().getFontSpacing()))));
 
         return cell;
     }
 
     private TextView speedValueText(int color) {
-        TextView view = textView();
+        TextView view = metricValueText(" B/s", " KB/s", " MB/s", " GB/s",
+                " b/s", " Kb/s", " Mb/s", " Gb/s");
         view.setTextColor(color);
         view.setTextSize(17);
         view.setGravity(
@@ -3378,7 +3370,7 @@ public final class DashboardView extends LinearLayout
         loadSocValue =
                 addLoadRow(
                         section,
-                        text(R.string.load_soc));
+                        text(R.string.load_soc), "%");
 
         LinearLayout coreRow =
                 row(Gravity.CENTER_VERTICAL);
@@ -3389,9 +3381,9 @@ public final class DashboardView extends LinearLayout
 
         coreRow.addView(
                 loadCoreLabel,
-                lp(0, dp(22), 1));
+                lp(0, dp(22), 3));
 
-        loadCoreValue = textView();
+        loadCoreValue = metricValueText("%");
         loadCoreValue.setTextColor(text);
         loadCoreValue.setTextSize(12);
         loadCoreValue.setGravity(
@@ -3399,9 +3391,7 @@ public final class DashboardView extends LinearLayout
 
         coreRow.addView(
                 loadCoreValue,
-                lp(
-                        LayoutParams.WRAP_CONTENT,
-                        dp(22)));
+                lp(0, dp(22), 2));
 
         section.addView(
                 coreRow,
@@ -3412,17 +3402,17 @@ public final class DashboardView extends LinearLayout
         loadMainValue =
                 addLoadRow(
                         section,
-                        text(R.string.load_thread_main));
+                        text(R.string.load_thread_main), "%");
 
         loadProbeValue =
                 addLoadRow(
                         section,
-                        text(R.string.load_thread_probes));
+                        text(R.string.load_thread_probes), "%");
 
         loadOtherValue =
                 addLoadRow(
                         section,
-                        text(R.string.load_thread_other));
+                        text(R.string.load_thread_other), "%");
 
         cpuChart = new CpuChartView(owner, theme);
 
@@ -3556,17 +3546,19 @@ public final class DashboardView extends LinearLayout
         TextView cpu =
                 addLoadRow(
                         column,
-                        text(R.string.load_cpu));
+                        text(R.string.load_cpu), "%");
 
         TextView cycles =
                 addLoadRow(
                         column,
-                        text(R.string.load_cycles));
+                        text(R.string.load_cycles),
+                        text(R.string.load_rate_value, 0.0).substring(1));
 
         TextView https =
                 addLoadRow(
                         column,
-                        text(R.string.load_https));
+                        text(R.string.load_https),
+                        text(R.string.load_rate_value, 0.0).substring(1));
 
         TextView window =
                 addLoadRow(
@@ -3591,7 +3583,8 @@ public final class DashboardView extends LinearLayout
 
     private TextView addLoadRow(
             LinearLayout parent,
-            String labelText) {
+            String labelText,
+            String... suffixes) {
 
         LinearLayout row = row(Gravity.CENTER_VERTICAL);
 
@@ -3600,7 +3593,7 @@ public final class DashboardView extends LinearLayout
         label.setTextColor(secondary);
         label.setTextSize(11);
 
-        TextView value = textView();
+        TextView value = metricValueText(suffixes);
         value.setTextColor(text);
         value.setTextSize(12);
         value.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
@@ -3610,13 +3603,14 @@ public final class DashboardView extends LinearLayout
                 lp(
                         0,
                         dp(22),
-                        1));
+                        3));
 
         row.addView(
                 value,
                 lp(
-                        LayoutParams.WRAP_CONTENT,
-                        dp(22)));
+                        0,
+                        dp(22),
+                        2));
 
         parent.addView(
                 row,
@@ -3780,17 +3774,18 @@ public final class DashboardView extends LinearLayout
                         LayoutParams.WRAP_CONTENT,
                         LayoutParams.MATCH_PARENT));
 
-        latencyBigValue = textView();
+        latencyBigValue = metricValueText(responseSuffix());
         latencyBigValue.setTextSize(12);
         latencyBigValue.setTextColor(secondary);
         latencyBigValue.setSingleLine(true);
         latencyBigValue.setGravity(
-                Gravity.START | Gravity.CENTER_VERTICAL);
+                Gravity.END | Gravity.CENTER_VERTICAL);
 
         LinearLayout.LayoutParams bigParams =
                 lp(
-                        LayoutParams.WRAP_CONTENT,
-                        LayoutParams.MATCH_PARENT);
+                        0,
+                        LayoutParams.MATCH_PARENT,
+                        1);
 
         bigParams.leftMargin = dp(10);
 
@@ -3836,7 +3831,8 @@ public final class DashboardView extends LinearLayout
                 addStatCell(
                         stats,
                         text(R.string.stat_p50),
-                        semanticInfo);
+                        semanticInfo,
+                        responseSuffix());
 
         addMetricDivider(
                 stats,
@@ -3846,7 +3842,8 @@ public final class DashboardView extends LinearLayout
                 addStatCell(
                         stats,
                         text(R.string.stat_p95),
-                        semanticWarning);
+                        semanticWarning,
+                        responseSuffix());
 
         addMetricDivider(
                 stats,
@@ -3856,7 +3853,8 @@ public final class DashboardView extends LinearLayout
                 addStatCell(
                         stats,
                         text(R.string.stat_jitter),
-                        secondaryAccent);
+                        secondaryAccent,
+                        responseSuffix());
 
         LinearLayout.LayoutParams statsParams =
                 lp(
@@ -3873,7 +3871,8 @@ public final class DashboardView extends LinearLayout
     private TextView addStatCell(
             LinearLayout parent,
             String caption,
-            int valueColor) {
+            int valueColor,
+            String... suffixes) {
 
         LinearLayout cell =
                 col(Gravity.CENTER_HORIZONTAL);
@@ -3885,14 +3884,14 @@ public final class DashboardView extends LinearLayout
         label.setSingleLine(true);
         label.setGravity(Gravity.CENTER);
 
-        TextView value = textView();
+        TextView value = metricValueText(suffixes);
         value.setTextColor(valueColor);
         value.setTextSize(12);
         value.setTypeface(
                 Typeface.MONOSPACE,
                 Typeface.BOLD);
         value.setSingleLine(true);
-        value.setGravity(Gravity.CENTER);
+        value.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
 
         cell.addView(
                 label,
@@ -3933,7 +3932,7 @@ public final class DashboardView extends LinearLayout
                 Gravity.START |
                 Gravity.CENTER_VERTICAL);
 
-        TextView value = textView();
+        TextView value = metricValueText();
         value.setTextColor(valueColor);
         value.setTextSize(9);
         value.setSingleLine(true);
@@ -3951,8 +3950,9 @@ public final class DashboardView extends LinearLayout
         cell.addView(
                 value,
                 lp(
-                        LayoutParams.WRAP_CONTENT,
-                        LayoutParams.MATCH_PARENT));
+                        0,
+                        LayoutParams.MATCH_PARENT,
+                        1));
 
         parent.addView(
                 cell,
@@ -4179,23 +4179,6 @@ public final class DashboardView extends LinearLayout
      */
     private void ensureSimSheet() {
         if (simSheet != null) {
-            if (simSheet.getParent() == null) {
-                ensureSheetHost();
-
-                if (diagSheetHost != null) {
-                    diagSheetHost.addView(
-                            simSheet,
-                            simSheet
-                                    .getLayoutParams());
-                }
-            }
-
-            return;
-        }
-
-        ensureSheetHost();
-
-        if (diagSheetHost == null) {
             return;
         }
 
@@ -4374,10 +4357,11 @@ public final class DashboardView extends LinearLayout
 
 // #endif
     private void refreshSettings() {
-        hudToggle.setChecked(
+        if (bitsToggle != null) bitsToggle.setChecked(settings.isLargeRateBits());
+        if (hudToggle != null) hudToggle.setChecked(
                 settings.isHudVisible());
 
-        autostartToggle.setChecked(
+        if (autostartToggle != null) autostartToggle.setChecked(
                 settings.isAutostartEnabled());
 
 // #if DEVELOPMENT
@@ -4385,7 +4369,7 @@ public final class DashboardView extends LinearLayout
                 SimulationController
                         .isEnabled();
 
-        simulationToggle.setChecked(
+        if (simulationToggle != null) simulationToggle.setChecked(
                 simulationEnabled);
 
         if (simulationScenarioButton != null) {
@@ -4407,16 +4391,16 @@ public final class DashboardView extends LinearLayout
         }
 // #endif
 
-        rxToggle.setChecked(
+        if (rxToggle != null) rxToggle.setChecked(
                 settings.isRxEnabled());
 
-        txToggle.setChecked(
+        if (txToggle != null) txToggle.setChecked(
                 settings.isTxEnabled());
 
         boolean latencyEnabled =
                 settings.isLatencyEnabled();
 
-        latencyToggle.setChecked(
+        if (latencyToggle != null) latencyToggle.setChecked(
                 latencyEnabled);
 
         if (pingGraph != null) {
@@ -4463,7 +4447,6 @@ public final class DashboardView extends LinearLayout
 
         applyScreenState();
 
-        refreshPermissionState();
 
         applySelectorState(
                 themeAmoledOption,
@@ -4495,14 +4478,13 @@ public final class DashboardView extends LinearLayout
                 langEnOption,
                 UiConfig.LANGUAGE_EN.equals(lang));
 
-        fontValue.setText(
+        if (fontValue != null) fontValue.setText(
                 text(
                         R.string.font_size_px,
                         settings.getFontSize()));
 
-        refreshHudColors();
+        if (bitsToggle != null) refreshHudColors();
 
-        refreshPermissionState();
     }
 
     public void refreshPermissionState() {
@@ -4514,7 +4496,7 @@ public final class DashboardView extends LinearLayout
             permissionSwitch.setChecked(granted);
         }
 
-        ensureWarnTab();
+        if (!granted && !settingsOpen) ensureWarnTab();
 
         /*
          * Язычок живёт только на главном экране:
@@ -4529,8 +4511,7 @@ public final class DashboardView extends LinearLayout
             if (showTab) {
                 permWarnButton.bringToFront();
                 startPermWarnPulse();
-                permWarnButton.post(
-                        () -> alignWarnTab());
+                permWarnButton.post(alignWarning);
             } else {
                 stopPermWarnPulse();
             }
@@ -4549,23 +4530,6 @@ public final class DashboardView extends LinearLayout
      */
     private void ensureWarnTab() {
         if (permWarnButton != null) {
-            if (permWarnButton.getParent() == null) {
-                ensureSheetHost();
-
-                if (diagSheetHost != null) {
-                    diagSheetHost.addView(
-                            permWarnButton,
-                            permWarnButton
-                                    .getLayoutParams());
-                }
-            }
-
-            return;
-        }
-
-        ensureSheetHost();
-
-        if (diagSheetHost == null) {
             return;
         }
 
@@ -4759,6 +4723,10 @@ public final class DashboardView extends LinearLayout
 
     @Override
     public void onClick(View view) {
+        if (view == bitsToggle) {
+            chooseLargeRateUnits(!settings.isLargeRateBits());
+            return;
+        }
         if (view == settingsGear) {
             openSettingsScreen();
             return;
@@ -4766,6 +4734,7 @@ public final class DashboardView extends LinearLayout
 
         if (view == settingsBack) {
             settingsOpen = !settingsOpen;
+            if (!settingsOpen) ensureMainContent();
             settingsOpenSticky = settingsOpen;
             applyScreenState();
             return;
@@ -5169,6 +5138,20 @@ if (view == exit) {
         }
     }
 
+    private void chooseLargeRateUnits(boolean bits) {
+        settings.setLargeRateBits(bits);
+        noteSettingsChanged();
+        refreshSettings();
+        updateLargeRates(perfNet != null ? perfNet : NetSnapshot.EMPTY);
+        if (settings.isHudVisible()) notifySettingsChanged();
+    }
+
+    private void updateLargeRates(NetSnapshot net) {
+        boolean bits = settings.isLargeRateBits();
+        if (rateRx != null) rateRx.setText(Format.largeRate(net.physicalRxRate, bits));
+        if (rateTx != null) rateTx.setText(Format.largeRate(net.physicalTxRate, bits));
+    }
+
     public void updateDashboard(
             NetSnapshot snapshot,
             NetLoadSnapshot foregroundLoad,
@@ -5187,9 +5170,6 @@ if (view == exit) {
          */
         perfNet = net;
 
-// #if DEVELOPMENT
-        refreshSimInjectRow();
-// #endif
 
         if (foregroundLoad != null) {
             perfForeground = foregroundLoad;
@@ -5207,6 +5187,12 @@ if (view == exit) {
             }
         }
 
+        if (dashboardPage == null || (settingsOpen && !settingsDragging)) return;
+
+// #if DEVELOPMENT
+        refreshSimInjectRow();
+// #endif
+
         updateNetworkStatus(
                 networkText(net),
                 net.physicalTransport >= 0,
@@ -5220,19 +5206,7 @@ if (view == exit) {
                 backgroundLoad,
                 false);
 
-        if (rateRx != null) {
-            rateRx.setText(
-                    Format.rate(
-                            net.physicalRxRate,
-                            Format.STYLE_FULL));
-        }
-
-        if (rateTx != null) {
-            rateTx.setText(
-                    Format.rate(
-                            net.physicalTxRate,
-                            Format.STYLE_FULL));
-        }
+        updateLargeRates(net);
 
         if (speedDropValue != null) {
             speedDropValue.setText(
@@ -5476,6 +5450,10 @@ if (view == exit) {
 
     public void updateGraphs(
             NetHistorySnapshot history) {
+        if (dashboardPage == null || (settingsOpen && !settingsDragging)) {
+            pendingHistory = history;
+            return;
+        }
 
         if (speedGraph != null) {
             speedGraph.setHistory(history);
@@ -6056,40 +6034,28 @@ if (view == exit) {
     protected void onDetachedFromWindow() {
         moveHandler.removeCallbacksAndMessages(null);
 
-        if (diagSheetHost != null) {
-            if (diagSheet != null) {
-                diagSheetHost.removeView(diagSheet);
-            }
-
-            if (permSheet != null) {
-                diagSheetHost.removeView(permSheet);
-            }
-
+        settingsScroll.animate().cancel();
+        cancelPanelWork(permWarnButton, alignWarning);
+        cancelPanelWork(diagSheet, slideInDiagnostics);
+        cancelPanelWork(permSheet, slideInPermission);
 // #if DEVELOPMENT
-            if (simSheet != null) {
-                diagSheetHost.removeView(simSheet);
-            }
+        cancelPanelWork(simSheet, slideInSimulation);
 // #endif
-
-            if (diagSheetScrim != null) {
-                diagSheetHost.removeView(
-                        diagSheetScrim);
-            }
-
-            diagSheet = null;
-            permSheet = null;
-// #if DEVELOPMENT
-            simSheet = null;
-            simSheetList = null;
-// #endif
-            diagSheetScrim = null;
-            diagSheetHost = null;
+        diagSheetScrim.animate().cancel();
+        if (savedDot != null) {
+            savedDot.animate().cancel();
         }
-
-        moveHandler.removeCallbacks(this);
+        perfMonitor = null;
         heldDirection = null;
         stopPermWarnPulse();
         super.onDetachedFromWindow();
+    }
+
+    private void cancelPanelWork(View panel, Runnable callback) {
+        if (panel != null) {
+            panel.removeCallbacks(callback);
+            panel.animate().cancel();
+        }
     }
 
     private String text(

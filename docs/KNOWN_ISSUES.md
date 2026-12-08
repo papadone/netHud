@@ -7,3 +7,5 @@
 - No production usage duration, battery consumption claim or device-test result is asserted by the initial public commit.
 
 For future HUD regressions, keep the same running HUD and select each of the seven colors on white/black/mixed backgrounds. Confirm that the text changes immediately and only the selected swatch has a ring. Cycle Graphite → Light → AMOLED without changing the selected HUD color, then repeat after screen off/on, rotation and a service/application restart. Check the single-line color row above size/position in English and Russian. JVM fixtures verify preference/service wiring; the owner has accepted NetHUD-07 on a device.
+
+Large dashboard indicators may be clipped on narrow screens or with increased system font scaling.

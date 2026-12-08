@@ -14,6 +14,8 @@
     <string name="incoming">↓ Входящая</string>
     <string name="outgoing">↑ Исходящая</string>
 
+    <string name="network_response_title">ОТКЛИК СЕТИ</string>
+    <string name="network_response_substatus">Последняя HTTPS-проба</string>
     <string name="response_section_title">КАЧЕСТВО КАНАЛА</string>
     <string name="speed_drops">Просадки</string>
     <string name="response_freezes">Фризы</string>
@@ -97,6 +99,9 @@
     <string name="show_cpu">Показывать CPU процесса</string>
     <string name="overlay_permission_row">Разрешение поверх окон</string>
     <string name="interface_section">ИНТЕРФЕЙС</string>
+    <string name="large_rate_units">Единицы табло</string>
+    <string name="large_rate_bytes">Байты/с</string>
+    <string name="large_rate_bits">Биты/с</string>
     <string name="theme_label">Тема</string>
     <string name="language_label">Язык</string>
     <string name="theme_graphite">Graphite</string>

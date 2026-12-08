@@ -36,7 +36,7 @@ bash build.sh Development
 bash build.sh Release
 ```
 
-An explicit configuration is required. Outputs are `build/NetHUD-0.6.4-dev.apk`, `build/NetHUD-0.6.4-release.apk` and their `.apk.sha256` files. Development is debuggable; Release is not. Both have package `com.nethud.app`, versionName `0.6.4`, versionCode `604`.
+An explicit configuration is required. Outputs are `build/NetHUD-0.6.5-dev.apk`, `build/NetHUD-0.6.5-release.apk` and their `.apk.sha256` files. Development is debuggable; Release is not. Both have package `com.nethud.app`, versionName `0.6.5`, versionCode `605`.
 
 Pipeline: source selection → aapt2 compile/link → javac → D8 → deterministic ZIP packaging → zipalign → apksigner → alignment/signature verification. Only shared `src/`, `res/` and `AndroidManifest.xml` enter Release. Three simulator classes and their resources live in `variants/development/`. Balanced `// #if DEVELOPMENT` regions in common integration classes are selected before compilation; there is no runtime flag or simulator stub in Release.
 
@@ -51,9 +51,9 @@ Both shell entrypoints use `vps-heavy` when installed in PATH or `$HOME/.local/b
 ```sh
 JAVA_HOME="$jdk17_dir" PATH="$jdk17_dir/bin:$PATH" ANDROID_HOME="$sdk_dir" \
   bash tools/run_heavy.sh python3 tools/verify_variants.py \
-  build/NetHUD-0.6.4-dev.apk build/NetHUD-0.6.4-release.apk /path/to/verification-output
+  build/NetHUD-0.6.5-dev.apk build/NetHUD-0.6.5-release.apk /path/to/verification-output
 ```
 
-This inspects DEX tables, compiled resources and manifest, V3 signing and zip alignment. The verifier expects metadata `0.6.4 / 604` and the Development/Release contents described above.
+This inspects DEX tables, compiled resources and manifest, V3 signing and zip alignment. The verifier expects metadata `0.6.5 / 605` and the Development/Release contents described above.
 
-The shared AndroidManifest.xml defines versionName/versionCode. APK filenames include that versionName; the settings footer reads the installed package metadata instead of a hardcoded version. Code 604 exceeds all inspected prior APK codes (1). GitHub tag v0.6.4 and Release publication are reserved for owner acceptance.
+The shared AndroidManifest.xml defines versionName/versionCode. APK filenames include that versionName; the settings footer reads the installed package metadata instead of a hardcoded version. Code 605 supports upgrades from the signed v0.6.4 release (604).

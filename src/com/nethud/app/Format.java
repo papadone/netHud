@@ -2,6 +2,54 @@ package com.nethud.app;
 
 public final class Format {
 
+    private static final String[] LARGE_BYTE_UNITS = {" B/s", " KB/s", " MB/s", " GB/s"};
+    private static final String[] LARGE_BIT_UNITS = {" b/s", " Kb/s", " Mb/s", " Gb/s"};
+
+    /** Display-only decimal scale for the two large speed counters. */
+    public static String largeRate(double bytesPerSecond, boolean bits) {
+        if (Double.isNaN(bytesPerSecond) || bytesPerSecond < 0) return "--";
+        if (!Double.isFinite(bytesPerSecond)) return "OVER";
+        java.math.BigDecimal amount = java.math.BigDecimal.valueOf(bytesPerSecond);
+        if (bits) amount = amount.multiply(java.math.BigDecimal.valueOf(8));
+        java.math.BigDecimal thousand = java.math.BigDecimal.valueOf(1000);
+        int unit = 0;
+        while (unit < 3 && amount.compareTo(thousand) >= 0) {
+            amount = amount.divide(thousand);
+            unit++;
+        }
+        java.math.BigDecimal rounded = amount.setScale(unit == 0 ? 0 : 1,
+                java.math.RoundingMode.HALF_UP);
+        if (unit < 3 && rounded.compareTo(thousand) >= 0) {
+            unit++;
+            rounded = amount.divide(thousand).setScale(1, java.math.RoundingMode.HALF_UP);
+        }
+        String number = rounded.stripTrailingZeros().toPlainString();
+        return (number.length() > 5 ? "OVER" : number) +
+                (bits ? LARGE_BIT_UNITS : LARGE_BYTE_UNITS)[unit];
+    }
+
+    private static final String[] HUD_BYTES = {"B", "KB", "MB", "GB"};
+    private static final String[] HUD_BITS = {"b", "Kb", "Mb", "Gb"};
+
+    static String hudRate(double bytesPerSecond, boolean bits) {
+        if (Double.isNaN(bytesPerSecond) || bytesPerSecond < 0) return "--";
+        if (!Double.isFinite(bytesPerSecond)) return "OVER";
+        double amount = bits ? bytesPerSecond * 8 : bytesPerSecond;
+        String[] units = bits ? HUD_BITS : HUD_BYTES;
+        if (amount < 999.5) return Math.round(amount) + units[0];
+        if (amount >= 100_000_000_000_000d) return "OVER" + units[3];
+
+        // Promote when rounding to the current precision would produce 1000.
+        int unit = amount < 999_950 ? 1 : amount < 999_950_000 ? 2 : 3;
+        long step = unit == 1 ? 100 : unit == 2 ? 100_000 : 100_000_000;
+        long tenths = ((long) amount + step / 2) / step;
+        long whole = tenths / 10;
+        long fraction = tenths % 10;
+        if (fraction == 0 && whole < 100_000) return whole + units[unit];
+        if (fraction != 0 && whole < 1000) return whole + "." + fraction + units[unit];
+        return "OVER" + units[unit];
+    }
+
     public static final int STYLE_FULL = 0;
     public static final int STYLE_COMPACT = 1;
     public static final int STYLE_AXIS = 2;

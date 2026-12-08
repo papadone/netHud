@@ -155,6 +155,14 @@ public class NetHudSettings {
                 getUiThemeId());
     }
 
+    public boolean isLargeRateBits() {
+        return prefs.getBoolean("large_rate_bits", false);
+    }
+
+    public void setLargeRateBits(boolean value) {
+        prefs.edit().putBoolean("large_rate_bits", value).apply();
+    }
+
     public boolean isRxEnabled() {
         return prefs.getBoolean("show_rx", true);
     }
@@ -236,7 +244,8 @@ public class NetHudSettings {
                 getX(false),
                 getY(false),
                 getX(true),
-                getY(true));
+                getY(true),
+                isLargeRateBits());
     }
 
     public void resetPosition(boolean landscape) {

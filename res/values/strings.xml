@@ -14,6 +14,8 @@
     <string name="incoming">↓ Incoming</string>
     <string name="outgoing">↑ Outgoing</string>
 
+    <string name="network_response_title">NETWORK RESPONSE</string>
+    <string name="network_response_substatus">Last HTTPS probe</string>
     <string name="response_section_title">CHANNEL QUALITY</string>
     <string name="speed_drops">Drops</string>
     <string name="response_freezes">Freezes</string>
@@ -95,6 +97,9 @@ Menu names may differ between devices.</string>
     <string name="show_cpu">Show process CPU</string>
     <string name="overlay_permission_row">Draw over apps</string>
     <string name="interface_section">INTERFACE</string>
+    <string name="large_rate_units">Large counter units</string>
+    <string name="large_rate_bytes">Bytes/s</string>
+    <string name="large_rate_bits">Bits/s</string>
     <string name="theme_label">Theme</string>
     <string name="language_label">Language</string>
     <string name="theme_graphite">Graphite</string>
