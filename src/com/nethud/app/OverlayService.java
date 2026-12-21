@@ -66,6 +66,13 @@ public class OverlayService extends Service implements
     private Context uiContext;
 
     private NetMonitor netMonitor;
+    private boolean foreground;
+    private boolean retired;
+    private boolean overlayAllowed;
+
+    private boolean showHud() {
+        return config != null && config.hudVisible && overlayAllowed;
+    }
 
     private boolean screenInteractive = true;
     private ScreenStateReceiver screenReceiver;
@@ -76,22 +83,11 @@ public class OverlayService extends Service implements
         super.onCreate();
 
         settings = new NetHudSettings(this);
-        config = settings.getConfig();
-
-        applyUiConfig();
         createNotificationChannel();
+    }
 
-        startForeground(
-                NOTIFICATION_ID,
-                buildNotification());
-
-        if (!Settings.canDrawOverlays(this) ||
-            !config.hudVisible) {
-
-            stopSelf();
-            return;
-        }
-
+    // Only initialize after the current start request has been validated and promoted.
+    private void initialize() {
         handler =
                 new Handler(
                         Looper.getMainLooper());
@@ -138,30 +134,14 @@ public class OverlayService extends Service implements
         hudParams.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams
                         .LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-
-        applySettingsToHud();
-
-        if (screenInteractive) {
-            startActiveWork();
-        }
     }
 
     @Override
     public void run() {
-        if (!screenInteractive ||
-            config == null) {
-
+        if (!foreground || !screenInteractive || netMonitor == null) return;
+        if (!showHud()) {
+            applySettingsToHud();
             return;
-        }
-
-        if (!config.hudVisible) {
-            stopSelf();
-            return;
-        }
-
-        if (netMonitor == null) {
-            netMonitor =
-                    NetMonitor.acquire(this);
         }
 
         NetSnapshot net =
@@ -324,8 +304,7 @@ public class OverlayService extends Service implements
         hudParams.y = config.y(landscape);
 
         boolean visible =
-                config.hudVisible
-                && screenInteractive;
+                foreground && screenInteractive && showHud();
 
         if (visible && !hudAttached) {
             try {
@@ -422,7 +401,7 @@ public class OverlayService extends Service implements
                                 R.string.notification_title))
                 .setContentText(
                         textContext.getString(
-                                R.string.notification_active))
+                                showHud() ? R.string.notification_active : R.string.monitoring_active))
                 .setSmallIcon(
                         notificationIconResId())
                 .setOngoing(true)
@@ -434,20 +413,21 @@ public class OverlayService extends Service implements
             Configuration newConfig) {
 
         super.onConfigurationChanged(newConfig);
+        if (!foreground) return;
 
         applyUiConfig();
         applySettingsToHud();
 
-        startForeground(
-                NOTIFICATION_ID,
-                buildNotification());
+        promote();
     }
 
     @Override
     public void onScreenStateChanged(
             boolean interactive) {
 
+        if (!foreground) return;
         screenInteractive = interactive;
+        if (interactive) overlayAllowed = Settings.canDrawOverlays(this);
 
         if (interactive) {
             startActiveWork();
@@ -472,10 +452,7 @@ public class OverlayService extends Service implements
     }
 
     private void startActiveWork() {
-        if (!screenInteractive ||
-            config == null ||
-            !config.hudVisible ||
-            !Settings.canDrawOverlays(this)) {
+        if (!foreground || !screenInteractive || config == null) {
 
             return;
         }
@@ -489,7 +466,7 @@ public class OverlayService extends Service implements
 
         if (handler != null) {
             handler.removeCallbacks(this);
-            handler.post(this);
+            if (showHud()) handler.post(this);
         }
     }
 
@@ -548,32 +525,48 @@ public class OverlayService extends Service implements
         manager.createNotificationChannel(channel);
     }
 
+    private boolean promote() {
+        try {
+            startForeground(NOTIFICATION_ID, buildNotification());
+            foreground = true;
+            return true;
+        } catch (RuntimeException denied) {
+            Log.w("NetHUD", "Foreground promotion denied", denied);
+            stopMonitoring();
+            return false;
+        }
+    }
+
     @Override
-    public int onStartCommand(
-            Intent intent,
-            int flags,
-            int startId) {
-
-        if (settings == null) {
-            stopSelf();
-            return START_NOT_STICKY;
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (retired) return START_NOT_STICKY;
+        boolean manual = MonitoringControl.requested(intent);
+        if (manual && !MonitoringControl.current(intent)) {
+            // A stale request must never stop a newer successful session.
+            if (!foreground) stopSelf(startId);
+            return foreground ? START_STICKY : START_NOT_STICKY;
         }
 
+        if (!manual && settings.isMonitoringPaused()) {
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
         config = settings.getConfig();
-        applyUiConfig();
-
-        if (!config.hudVisible ||
-            !Settings.canDrawOverlays(this)) {
-
-            stopSelf();
+        overlayAllowed = Settings.canDrawOverlays(this);
+        if (!manual && !settings.wantsForeground() && !showHud()) {
+            stopMonitoring();
             return START_NOT_STICKY;
         }
 
-        if (screenInteractive &&
-            netMonitor == null) {
-
-            startActiveWork();
+        applyUiConfig();
+        boolean refresh = intent != null && ACTION_REFRESH_SETTINGS.equals(intent.getAction());
+        if ((!foreground || refresh) && !promote()) {
+            MonitoringControl.failed(intent);
+            return START_NOT_STICKY;
         }
+        if (handler == null) initialize();
+        if (screenInteractive && (netMonitor == null || refresh)) startActiveWork();
+        MonitoringControl.started(this, settings, manual);
 
         if (intent != null &&
             ACTION_SET_POSITION.equals(
@@ -591,28 +584,35 @@ public class OverlayService extends Service implements
                                     ? hudParams.y
                                     : 0));
 
-        } else if (intent != null &&
-                   ACTION_REFRESH_SETTINGS.equals(
-                           intent.getAction())) {
-
-            applySettingsToHud();
+        } else if (refresh) {
+            if (!screenInteractive) applySettingsToHud();
             if (hudAttached && netMonitor != null) {
                 NetSnapshot latest = netMonitor.getSnapshot();
                 lastHudText = buildHudText(latest.physicalRxRate, latest.physicalTxRate,
                         latest.responseP50, latest.internetOff);
                 hudView.setText(lastHudText);
             }
-
-            startForeground(
-                    NOTIFICATION_ID,
-                    buildNotification());
         }
 
         return START_STICKY;
     }
 
+    void stopMonitoring() {
+        retired = true;
+        MonitoringControl.detached(this);
+        if (foreground) {
+            foreground = false;
+            stopActiveWork();
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        }
+        stopSelf();
+    }
+
     @Override
     public void onDestroy() {
+        retired = true;
+        foreground = false;
+        MonitoringControl.detached(this);
         if (handler != null) {
             handler.removeCallbacks(this);
         }

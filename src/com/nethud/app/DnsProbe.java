@@ -107,6 +107,7 @@ final class DnsProbe implements Runnable {
 
     @Override
     public void run() {
+        if (cancelled) return;
         long latency =
                 NetSnapshot.RESPONSE_LOSS;
 
@@ -138,6 +139,7 @@ final class DnsProbe implements Runnable {
 
             activeSocket = socket;
 
+            if (cancelled) return;
             socket.setSoTimeout(
                     SOCKET_TIMEOUT_MS);
 
@@ -161,6 +163,7 @@ final class DnsProbe implements Runnable {
             long start =
                     SystemClock.elapsedRealtime();
 
+            if (cancelled) return;
             socket.send(request);
             socket.receive(response);
 

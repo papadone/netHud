@@ -70,12 +70,12 @@ public class Context {
  public Edit putBoolean(String k,boolean v){pending.put(k,v);return this;}public Edit putInt(String k,int v){pending.put(k,v);return this;}
  public Edit putFloat(String k,float v){pending.put(k,v);return this;}public Edit putString(String k,String v){pending.put(k,v);return this;}public void apply(){values.putAll(pending);}}
 }''',
-'android/content/Intent.java': '''package android.content; public class Intent {String action;public Intent(Context c,Class<?> k){}public Intent setAction(String a){action=a;return this;}public String getAction(){return action;}public int getIntExtra(String k,int d){return d;}}''',
+'android/content/Intent.java': '''package android.content; public class Intent {String action;public Intent(Context c,Class<?> k){}public Intent setAction(String a){action=a;return this;}public String getAction(){return action;}public int getIntExtra(String k,int d){return d;} public String getStringExtra(String k){return null;}}''',
 'android/content/res/Configuration.java': '''package android.content.res; public class Configuration {public static final int ORIENTATION_LANDSCAPE=2;public int orientation=1;}''',
 'android/content/res/Resources.java': '''package android.content.res; public class Resources {public final Configuration config=new Configuration();public Configuration getConfiguration(){return config;}public int getIdentifier(String a,String b,String c){return 1;}}''',
 'android/app/Service.java': '''package android.app; import android.content.*; import android.content.res.Configuration;public class Service extends Context {
  public static final int START_NOT_STICKY=2,START_STICKY=1;public int creates,destroys,stops;
- public void onCreate(){creates++;}public void onDestroy(){destroys++;}public void stopSelf(){stops++;}public void startForeground(int id,Notification n){}
+ public void onCreate(){creates++;}public void onDestroy(){destroys++;}public void stopSelf(){stops++;}public void stopSelf(int id){stops++;}public static final int STOP_FOREGROUND_REMOVE=1;public void stopForeground(int flags){}public void startForeground(int id,Notification n){}
  public void onConfigurationChanged(Configuration c){}public int onStartCommand(Intent i,int f,int s){return 0;}public android.os.IBinder onBind(Intent i){return null;}}
 ''',
 'android/app/Activity.java': '''package android.app;import android.content.*;public class Activity extends Context {public com.nethud.app.OverlayService service;public int starts;
@@ -92,7 +92,7 @@ public class Context {
 'android/os/UserManager.java': '''package android.os;public class UserManager {public boolean isUserUnlocked(){return false;}}''',
 'android/os/SystemClock.java': '''package android.os;public class SystemClock {public static long elapsedRealtime(){return 10000;}}''',
 'android/provider/Settings.java': '''package android.provider;public class Settings {public static boolean allowed=true;public static boolean canDrawOverlays(android.content.Context c){return allowed;}}''',
-'android/util/Log.java': '''package android.util;public class Log {public static int e(String t,String m,Throwable e){throw new AssertionError(m,e);}public static int e(String t,String m){throw new AssertionError(m);}public static int w(String t,String m){return 0;}}''',
+'android/util/Log.java': '''package android.util;public class Log {public static int e(String t,String m,Throwable e){throw new AssertionError(m,e);}public static int e(String t,String m){throw new AssertionError(m);}public static int w(String t,String m){return 0;}public static int w(String t,String m,Throwable e){throw new AssertionError(m,e);}}''',
 'android/util/TypedValue.java': '''package android.util;public class TypedValue {public static final int COMPLEX_UNIT_PX=0;}''',
 'android/view/Gravity.java': '''package android.view;public class Gravity {public static final int TOP=1,CENTER_HORIZONTAL=2;}''',
 'android/view/View.java': '''package android.view;public class View {public static final int VISIBLE=0,INVISIBLE=4;public boolean selected;public int visibility;public void setSelected(boolean v){selected=v;}public void setVisibility(int v){visibility=v;}}''',
@@ -109,6 +109,14 @@ public class Context {
 'com/nethud/app/NetMonitor.java': '''package com.nethud.app;public class NetMonitor {public static int acquisitions,releases;public static NetMonitor acquire(android.content.Context c){acquisitions++;return new NetMonitor();}public void release(){releases++;}static final NetSnapshot latest=new NetSnapshot();public NetSnapshot getSnapshot(){return latest;}}''',
 'com/nethud/app/NetSnapshot.java': '''package com.nethud.app;public class NetSnapshot {public static final long RESPONSE_UNKNOWN=-2;public double physicalRxRate=100000,physicalTxRate=125000000;public long responseP50=3;public boolean internetOff;}''',
 }
+stubs['com/nethud/app/MonitoringControl.java'] = """package com.nethud.app; import android.content.Intent;
+class MonitoringControl {
+ static boolean requested(Intent i){return false;}
+ static boolean current(Intent i){return false;}
+ static void started(OverlayService s,NetHudSettings p,boolean m){}
+ static void failed(Intent i){throw new AssertionError();}
+ static void detached(OverlayService s){}
+}"""
 resources = sorted(locales['values'])
 stubs['com/nethud/app/R.java'] = 'package com.nethud.app;public class R {public static class string {' + ''.join(f'public static final int {n}={i};' for i, n in enumerate(resources)) + '}}'
 handlers = '\n'.join(method(s) for s in ['void chooseHudColor(int color)', 'void notifySettingsChanged()', 'void refreshHudColors()'])
@@ -125,7 +133,7 @@ public class HudColorSuite {
  public static void main(String[] args){
  Context.values.clear();Context c=new Context();NetHudSettings prefs=new NetHudSettings(c);eq("fresh white",0xFFFFFFFF,prefs.getHudTextColor());
  prefs.setFontSize(24);prefs.setPosition(false,7,43);prefs.setPosition(true,9,65);prefs.setUiThemeId("light");
- OverlayService service=new OverlayService();service.onCreate();TextView hud=service.wm.attached;
+ OverlayService service=new OverlayService();service.onCreate();refresh(service);TextView hud=service.wm.attached;
  eq("light theme default white",0xFFFFFFFF,hud.color);eq("font size",24f,hud.size);HudColorUiFixture ui=new HudColorUiFixture(service);
  prefs.setRxEnabled(true);prefs.setTxEnabled(true);
  for(boolean bits:new boolean[]{false,true,false}){prefs.setLargeRateBits(bits);refresh(service);
@@ -167,19 +175,20 @@ public class HudColorSuite {
  c.getSharedPreferences("nethud_settings",0).edit().putInt("hud_text_color",0x12345678).apply();eq("unknown stored color fallback",HudColors.DEFAULT,prefs.getHudTextColor());
  service.onScreenStateChanged(false);ui.select(colors[3]);eq("screen off updates existing view",colors[3],hud.color);eq("screen off stays detached",null==service.wm.attached,true);
  service.onScreenStateChanged(true);eq("screen on same view",hud,service.wm.attached);eq("screen on color",colors[3],hud.color);
- service.onDestroy();OverlayService restarted=new OverlayService();restarted.onCreate();eq("service recreation persists",colors[3],restarted.wm.attached.color);eq("font unchanged",24f,restarted.wm.attached.size);
+ service.onDestroy();OverlayService restarted=new OverlayService();restarted.onCreate();refresh(restarted);eq("service recreation persists",colors[3],restarted.wm.attached.color);eq("font unchanged",24f,restarted.wm.attached.size);
  eq("size preference unchanged",24f,prefs.getFontSize());eq("position unchanged",7,prefs.getX(false));
  restarted.onDestroy();System.out.println("HUD color checks="+checks+" failures=0");
  }}'''
-with tempfile.TemporaryDirectory(prefix='nethud-hud-color-') as tmp:
-    work = Path(tmp)
-    files = []
-    for name, content in stubs.items():
-        path = work / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content)
-        files.append(path)
-    for name in ['Format', 'HudColors', 'HudConfig', 'NetHudSettings', 'UiConfig', 'ScreenStateListener', 'PollingIntervals', 'OverlayService']:
-        files.append(ROOT / f'src/com/nethud/app/{name}.java')
-    subprocess.run([str(JDK / 'bin/javac'), '--release', '11', '-encoding', 'UTF-8', '-d', str(work / 'classes'), *map(str, files)], check=True)
-    subprocess.run([str(JDK / 'bin/java'), '-cp', str(work / 'classes'), 'com.nethud.app.HudColorSuite'], check=True, timeout=60)
+if __name__ == '__main__':
+    with tempfile.TemporaryDirectory(prefix='nethud-hud-color-') as tmp:
+        work = Path(tmp)
+        files = []
+        for name, content in stubs.items():
+            path = work / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+            files.append(path)
+        for name in ['Format', 'HudColors', 'HudConfig', 'NetHudSettings', 'UiConfig', 'ScreenStateListener', 'PollingIntervals', 'OverlayService']:
+            files.append(ROOT / f'src/com/nethud/app/{name}.java')
+        subprocess.run([str(JDK / 'bin/javac'), '--release', '11', '-encoding', 'UTF-8', '-d', str(work / 'classes'), *map(str, files)], check=True)
+        subprocess.run([str(JDK / 'bin/java'), '-cp', str(work / 'classes'), 'com.nethud.app.HudColorSuite'], check=True, timeout=60)

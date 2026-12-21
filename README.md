@@ -24,6 +24,8 @@ The project began in July 2026 as a personal tool for monitoring Android connect
 - **Connection information** — active network type and VPN status.
 - **CPU diagnostics** — application and SoC CPU usage, activity breakdown and a diagnostic report that can be copied to the clipboard.
 - **Customization** — Graphite, AMOLED and Light themes, English and Russian interfaces, optional autostart.
+- **Quick Settings tile** — start or stop monitoring from the Android shade and see its current state.
+- **Built-in updates** — check for a new release, read the release notes and download the APK in the Release build. Development simulates updates locally.
 
 ## Screenshots
 
@@ -46,19 +48,25 @@ Real screenshots from a Development build running on Android. Traffic stability 
 <p align="center">No connection · HUD settings · CPU diagnostics</p>
 
 ## Download
-[NetHUD v0.6.5 release notes](https://github.com/papadone/netHud/releases/tag/v0.6.5)
+[NetHUD v0.6.6 release notes](https://github.com/papadone/netHud/releases/tag/v0.6.6)
 
 
-- [Release APK v0.6.5 — everyday use](https://github.com/papadone/netHud/releases/download/v0.6.5/NetHUD-0.6.5-release.apk)
-- [SHA-256 checksums](https://github.com/papadone/netHud/releases/download/v0.6.5/SHA256SUMS)
+- [Release APK v0.6.6 — everyday use](https://github.com/papadone/netHud/releases/download/v0.6.6/NetHUD-0.6.6-release.apk)
+- [SHA-256 checksums](https://github.com/papadone/netHud/releases/download/v0.6.6/SHA256SUMS)
 
 ## Getting started
 
 NetHUD requires **Android 12 or later**. No root access is required, and you can use it alongside your existing VPN.
 
-1. Download and install the [Release APK](https://github.com/papadone/netHud/releases/download/v0.6.5/NetHUD-0.6.5-release.apk).
+1. Download and install the [Release APK](https://github.com/papadone/netHud/releases/download/v0.6.6/NetHUD-0.6.6-release.apk). You can install it over the official v0.6.5 release.
 2. Open NetHUD and grant the Android permission to display over other apps.
 3. Enable the HUD and adjust its position and displayed metrics.
+
+Add the **NetHUD** tile in Android Quick Settings to turn monitoring on or off.
+
+In Settings, swipe up or tap the version at the bottom to open Updates. Swipe down to close the panel. Swipe left or right in Settings to return to the dashboard.
+
+The Release build checks GitHub Releases for updates. NetHUD verifies the APK before Android asks you to confirm installation.
 
 ## Build from source
 

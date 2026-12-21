@@ -26,7 +26,7 @@ final class DnsProbeRunner
 
     private DnsProbe activeProbe;
 
-    private long activeAttemptId;
+    private volatile long activeAttemptId;
     private int activeTargetIndex = -1;
     private long activeGeneration;
 
@@ -42,8 +42,6 @@ final class DnsProbeRunner
 
         this.mainHandler = mainHandler;
         this.listener = listener;
-
-        startWorker();
     }
 
     boolean isRunning() {
@@ -86,6 +84,7 @@ final class DnsProbeRunner
                 deadline,
                 HARD_DEADLINE_MS);
 
+        if (workerThread == null) startWorker();
         workerHandler.post(probe);
 
         return true;
@@ -93,6 +92,7 @@ final class DnsProbeRunner
 
     void cancel() {
         if (!running) {
+            quitWorker();
             return;
         }
 
@@ -108,16 +108,17 @@ final class DnsProbeRunner
             probe.cancel();
         }
 
-        rotateWorker();
+        quitWorker();
     }
 
     @Override
-    public void onDnsProbeResult(
+    public synchronized void onDnsProbeResult(
             long latency,
             int targetIndex,
             long generation,
             long attemptId) {
 
+        if (attemptId != activeAttemptId) return;
         mainHandler.post(
                 () -> acceptResult(
                         latency,
@@ -172,7 +173,7 @@ final class DnsProbeRunner
             probe.cancel();
         }
 
-        rotateWorker();
+        quitWorker();
 
         listener.onDnsProbeResult(
                 NetSnapshot.RESPONSE_LOSS,
@@ -181,7 +182,7 @@ final class DnsProbeRunner
                 true);
     }
 
-    private void clearActive() {
+    private synchronized void clearActive() {
         running = false;
         activeProbe = null;
 
@@ -205,7 +206,7 @@ final class DnsProbeRunner
                         thread.getLooper());
     }
 
-    private void rotateWorker() {
+    private void quitWorker() {
         HandlerThread oldThread =
                 workerThread;
 
@@ -213,6 +214,7 @@ final class DnsProbeRunner
             oldThread.quit();
         }
 
-        startWorker();
+        workerThread = null;
+        workerHandler = null;
     }
 }

@@ -27,6 +27,30 @@ public final class NetMonitor
 
     private static NetMonitor instance;
     private static int users;
+    private static Runnable stateListener;
+
+    static void listen(Runnable callback) { stateListener = callback; }
+    static void unlisten(Runnable callback) {
+        if (stateListener == callback) stateListener = null;
+    }
+
+    static boolean isMeasuring() {
+        return instance != null && instance.running && instance.activeWork;
+    }
+
+    private static void publishState() {
+        if (stateListener != null) stateListener.run();
+    }
+
+    static synchronized void stopNow() {
+        NetMonitor previous = instance;
+        instance = null; // invalidate all leases, including late releases from an old service
+        users = 0;
+        if (previous != null) {
+            previous.stop();
+            previous.handler.removeCallbacksAndMessages(null);
+        }
+    }
 
     private static final long RETENTION_MS = 60_000L;
 
@@ -1115,6 +1139,7 @@ public final class NetMonitor
 
         handler.removeCallbacks(this);
         handler.post(this);
+        publishState();
     }
 
     private void stopActiveWork() {
@@ -1123,6 +1148,7 @@ public final class NetMonitor
         }
 
         activeWork = false;
+        publishState();
 
         setObserverState(
                 OBSERVER_DORMANT,
@@ -2213,9 +2239,11 @@ public final class NetMonitor
         networkDirty = true;
         resetNetworkRetry();
 
-        if (running) {
-            handler.removeCallbacks(this);
-            handler.post(this);
+        synchronized (NetMonitor.class) {
+            if (instance == this && running && activeWork) {
+                handler.removeCallbacks(this);
+                handler.post(this);
+            }
         }
     }
 

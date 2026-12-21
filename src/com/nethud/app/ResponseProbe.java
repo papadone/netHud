@@ -67,6 +67,7 @@ public final class ResponseProbe implements Runnable {
 
     @Override
     public void run() {
+        if (cancelled) return;
         long responseLatency = NetSnapshot.RESPONSE_LOSS;
         boolean pathReachable = false;
         String errorClass = null;
@@ -82,6 +83,7 @@ public final class ResponseProbe implements Runnable {
 
             activeConnection = connection;
 
+            if (cancelled) return;
             connection.setConnectTimeout(
                     CONNECT_TIMEOUT_MS);
 
@@ -103,6 +105,7 @@ public final class ResponseProbe implements Runnable {
             long start =
                     SystemClock.elapsedRealtime();
 
+            if (cancelled) return;
             int responseCode =
                     connection.getResponseCode();
 

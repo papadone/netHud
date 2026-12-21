@@ -60,9 +60,21 @@ case "$alignment_status" in
   0|1|2) ;;
   *) fail 'zipalign cannot execute' ;;
 esac
-# A missing/wrong key or password also fails before aapt2/javac and before output creation.
-"$jdk/bin/keytool" -list -keystore "$NETHUD_KEYSTORE" -storepass:file "$NETHUD_KS_PASS_FILE" \
-  -alias "$NETHUD_KEY_ALIAS" >/dev/null
+# Pins come from the builder's trusted configuration, independent of the selected store.
+case "$variant" in
+  development) expected=${NETHUD_DEV_CERT_SHA256:-}; other=${NETHUD_RELEASE_CERT_SHA256:-} ;;
+  release) expected=${NETHUD_RELEASE_CERT_SHA256:-}; other=${NETHUD_DEV_CERT_SHA256:-} ;;
+esac
+[[ $expected =~ ^[[:xdigit:]]{64}$ ]] || fail "missing or invalid $variant certificate SHA-256 pin"
+[[ ${expected,,} != "${other,,}" ]] || fail 'Development and Release certificates must differ'
+check_signer() {
+  local actual
+  actual=$("$jdk/bin/keytool" -exportcert -keystore "$NETHUD_KEYSTORE" \
+    -storepass:file "$NETHUD_KS_PASS_FILE" -alias "$NETHUD_KEY_ALIAS" | sha256sum) ||
+    fail 'cannot read signing certificate'
+  [[ ${actual%% *} == "${expected,,}" ]] || fail "wrong signing certificate for $variant"
+}
+check_signer
 # Manifest is the shared source of version metadata for both APK variants and UI.
 version_name="$(python3 - "$root/AndroidManifest.xml" <<'PYVERSION'
 import re, sys, xml.etree.ElementTree as ET
@@ -101,7 +113,11 @@ printf 'Configuration: %s\n' "$variant"
 python3 "$root/tools/source_sets.py" "$root" "$variant" "$work/inputs"
 echo '[1/8] aapt2 compile -> link'
 "$tools/aapt2" compile --dir "$work/inputs/res" -o "$work/compiled.zip"
-"$tools/aapt2" link -I "$android_jar" --manifest "$work/inputs/AndroidManifest.xml" \
+link_args=()
+if [[ $variant == development ]]; then
+  link_args=(--custom-package com.nethud.app)
+fi
+"$tools/aapt2" link "${link_args[@]}" -I "$android_jar" --manifest "$work/inputs/AndroidManifest.xml" \
   --min-sdk-version 31 --target-sdk-version 33 \
   --java "$work/generated" -o "$work/resources.apk" "$work/compiled.zip"
 echo '[2/8] javac --release11'
@@ -121,10 +137,14 @@ key_password_args=()
 if [[ ! "$key_pass" -ef "$NETHUD_KS_PASS_FILE" ]]; then
   key_password_args=(--key-pass "file:$key_pass")
 fi
-"$tools/apksigner" sign --min-sdk-version 31 --ks "$NETHUD_KEYSTORE" --ks-key-alias "$NETHUD_KEY_ALIAS" \
+check_signer
+"$tools/apksigner" sign --min-sdk-version 31 --v1-signing-enabled false --v2-signing-enabled false --v3-signing-enabled true --v4-signing-enabled false --ks "$NETHUD_KEYSTORE" --ks-key-alias "$NETHUD_KEY_ALIAS" \
   --ks-pass "file:$NETHUD_KS_PASS_FILE" "${key_password_args[@]}" --out "$work/NetHUD.apk" "$work/aligned.apk"
 echo '[7/8] verify signed APK'
 "$tools/zipalign" -c -v 4 "$work/NetHUD.apk"
-"$tools/apksigner" verify --verbose --print-certs "$work/NetHUD.apk"
+"$tools/apksigner" verify --verbose --print-certs "$work/NetHUD.apk" | tee "$work/signature.txt"
+grep -Fxq 'Number of signers: 1' "$work/signature.txt" || fail 'expected one signer'
+grep -Fxq "Signer #1 certificate SHA-256 digest: ${expected,,}" "$work/signature.txt" ||
+  fail 'unexpected APK signer'
 echo '[8/8] prepare checksum and publish verified pair'
 python3 "$root/tools/publish_build.py" "$work/NetHUD.apk" "$out" "$suffix" "$version_name"

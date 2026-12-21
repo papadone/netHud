@@ -6,12 +6,14 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import publish_build
 import source_sets
+import verify_variants
 
 
 class SourceSelection(unittest.TestCase):
@@ -42,6 +44,87 @@ class SourceSelection(unittest.TestCase):
             self.assertEqual(len(list((root/'development/src').rglob('Simulation*.java'))), 3)
             self.assertIn('android:debuggable="false"', (release/'AndroidManifest.xml').read_text())
             self.assertIn('android:debuggable="true"', (root/'development/AndroidManifest.xml').read_text())
+
+    def test_variant_identities(self):
+        android = '{http://schemas.android.com/apk/res/android}'
+        with tempfile.TemporaryDirectory() as work:
+            for variant in ('development', 'release'):
+                dev = variant == 'development'
+                out = Path(work) / variant
+                source_sets.prepare(ROOT, variant, out)
+                manifest = ET.parse(out/'AndroidManifest.xml').getroot()
+                package = manifest.attrib['package']
+                self.assertEqual(package, 'com.nethud.app.dev' if dev else 'com.nethud.app')
+                app = manifest.find('application')
+                self.assertEqual(app.attrib[android+'icon'], '@mipmap/ic_launcher_dev' if dev else '@mipmap/ic_launcher')
+                self.assertEqual(app.attrib[android+'roundIcon'], '@mipmap/ic_launcher_dev' if dev else '@mipmap/ic_launcher_round')
+                for kind, name in [('activity', 'MainActivity'), ('service', 'OverlayService'), ('receiver', 'BootReceiver')]:
+                    matches = [node for node in app.findall(kind)
+                               if node.attrib[android+'name'].split('.')[-1] == name]
+                    self.assertEqual(len(matches), 1)
+                    actual = matches[0].attrib[android+'name']
+                    self.assertEqual(package + actual if actual.startswith('.') else actual, 'com.nethud.app.' + name)
+                for name in ('ic_dev_badge', 'ic_dev_foreground', 'ic_launcher_dev'):
+                    self.assertEqual(len(list((out/'res').rglob(name+'.xml'))), int(dev))
+                for locale in ('values', 'values-ru'):
+                    rel = Path('res') / locale / 'strings.xml'
+                    expected = ET.parse(ROOT/rel)
+                    if dev:
+                        for key in ('app_name', 'notification_title', 'overlay_settings_error_message'):
+                            item = expected.find(f"string[@name='{key}']")
+                            item.text = item.text.replace('NetHUD', 'NetHUD DEV')
+                        expected.find("string[@name='footer_build']").text = 'Development'
+                    actual = ET.parse(out/rel)
+                    self.assertEqual(actual.find("string[@name='footer_build']").text,
+                                     'Development' if dev else 'Release')
+                    labels = ('Вкл.', 'Откл.') if locale == 'values-ru' else ('On', 'Off')
+                    for key, label in zip(('tile_on', 'tile_off'), labels):
+                        self.assertEqual(actual.find(f"string[@name='{key}']").text, label)
+                    self.assertEqual(ET.tostring(expected.getroot()), ET.tostring(actual.getroot()))
+                if not dev:
+                    for original in [ROOT/'AndroidManifest.xml', *(ROOT/'res').rglob('*')]:
+                        if original.is_file():
+                            self.assertEqual(original.read_bytes(), (out/original.relative_to(ROOT)).read_bytes())
+
+    def test_tile_components(self):
+        android = '{http://schemas.android.com/apk/res/android}'
+        components = set()
+        with tempfile.TemporaryDirectory() as work:
+            for variant in ('development', 'release'):
+                out = Path(work)/variant
+                source_sets.prepare(ROOT, variant, out)
+                tree = ET.parse(out/'AndroidManifest.xml').getroot()
+                package = tree.attrib['package']
+                services = tree.findall('application/service')
+                self.assertEqual(len(services), 2 if variant == 'development' else 3)
+                tile = next(s for s in services if s.attrib[android+'name'].endswith('MonitoringTile'))
+                name = tile.attrib[android+'name']
+                resolved = package + name if name.startswith('.') else name
+                self.assertEqual(resolved, 'com.nethud.app.MonitoringTile')
+                components.add((package, resolved))
+                self.assertEqual(tile.attrib[android+'exported'], 'true')
+                self.assertEqual(tile.attrib[android+'permission'], 'android.permission.BIND_QUICK_SETTINGS_TILE')
+                self.assertEqual(tile.attrib[android+'label'], '@string/app_name')
+                self.assertEqual(tile.attrib[android+'icon'], '@drawable/ic_stat_nethud')
+                self.assertEqual(tile.find('intent-filter/action').attrib[android+'name'],
+                                 'android.service.quicksettings.action.QS_TILE')
+                for locale in ('values', 'values-ru'):
+                    strings = ET.parse(out/'res'/locale/'strings.xml')
+                    self.assertEqual(strings.find("string[@name='app_name']").text,
+                                     'NetHUD DEV' if variant == 'development' else 'NetHUD')
+            self.assertEqual(len(components), 2)
+
+    def test_signer_pins_and_distinct_keys(self):
+        signature = ('Number of signers: 1\nSigner #1 certificate SHA-256 digest: ' + 'a'*64 +
+                     '\nSigner #1 public key SHA-256 digest: ' + 'b'*64 + '\n')
+        with patch.dict(os.environ, NETHUD_DEV_CERT_SHA256='a'*64, NETHUD_RELEASE_CERT_SHA256='c'*64):
+            dev = verify_variants.signer_identity(signature, 'development')
+            with self.assertRaises(AssertionError):
+                verify_variants.signer_identity(signature, 'release')
+            for key in dev:
+                with self.assertRaises(AssertionError):
+                    verify_variants.check_pair(dev, {**dev, key: 'd'*64})
+            verify_variants.check_pair(dev, dict(certificate_sha256='c'*64, public_key_sha256='d'*64))
 
 
 class Publication(unittest.TestCase):

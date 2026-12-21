@@ -28,9 +28,9 @@ public class BootReceiver extends BroadcastReceiver {
         NetHudSettings settings =
                 new NetHudSettings(context);
 
-        if (!settings.isAutostartEnabled() ||
-            !settings.isHudVisible() ||
-            !Settings.canDrawOverlays(context)) {
+        if (settings.isMonitoringPaused() || !settings.isAutostartEnabled() ||
+                (!settings.wantsForeground() &&
+                 (!settings.isHudVisible() || !Settings.canDrawOverlays(context)))) {
 
             return;
         }

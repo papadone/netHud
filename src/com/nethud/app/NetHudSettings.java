@@ -57,6 +57,24 @@ public class NetHudSettings {
                 Context.MODE_PRIVATE);
     }
 
+    // Absent on upgrade: preserve the original dashboard/HUD lifecycle.
+    // A user-requested foreground session can also run without an overlay.
+    private static final String MONITORING = "monitoring_mode";
+    private static final int PAUSED = 1;
+    private static final int FOREGROUND = 2;
+
+    boolean isMonitoringPaused() {
+        return prefs.getInt(MONITORING, 0) == PAUSED;
+    }
+
+    boolean wantsForeground() {
+        return prefs.getInt(MONITORING, 0) == FOREGROUND;
+    }
+
+    void setMonitoringPaused(boolean paused) {
+        prefs.edit().putInt(MONITORING, paused ? PAUSED : FOREGROUND).apply();
+    }
+
     public boolean isHudVisible() {
         return prefs.getBoolean("hud_visible", true);
     }

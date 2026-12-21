@@ -1,10 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.nethud.app"
-    android:versionName="0.6.5" android:versionCode="605">
+    android:versionName="0.6.6" android:versionCode="606">
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!--
         ЗАЛОЖЕНО НА БУДУЩЕЕ:
         При переходе compileSdk/targetSdk >= 34 добавить:
@@ -36,6 +37,11 @@
             </intent-filter>
 
         </activity>
+        <activity android:name=".UpdateActivity" android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <service android:name=".UpdateJob" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name=".UpdateResultReceiver" android:exported="false" />
         <!--
             ЗАЛОЖЕНО НА БУДУЩЕЕ:
             При переходе compileSdk/targetSdk >= 34 добавить:
@@ -56,6 +62,17 @@
             android:name=".OverlayService"
             android:directBootAware="true"
             android:exported="false" />
+
+        <service
+            android:name=".MonitoringTile"
+            android:label="@string/app_name"
+            android:icon="@drawable/ic_stat_nethud"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <receiver
             android:name=".BootReceiver"

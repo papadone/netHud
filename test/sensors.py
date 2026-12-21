@@ -27,7 +27,8 @@ EVIDENCE = Path(os.environ.get('NETHUD_SENSOR_EVIDENCE', os.environ.get('NETHUD_
 EVIDENCE.mkdir(parents=True,exist_ok=True)
 names = ('ChannelStateClassifier ChannelStateStabilizer FlowStabilityMonitor NetworkRateBaseline LatencyBaseline QualityClassifier NetSnapshot ResponseProbe DnsProbe LatencyListener ReachabilityClassifier ReachabilityEvidence TrafficSnapshot DnsTelemetry ChannelStateHistory QualityHistory NetHistorySnapshot MonitoringCore TrafficWindow QualityTimeline HudConfig HudColors NetLoadSnapshot PollingIntervals ThreadCpuSampler NetworkDirtyListener ScreenStateListener').split()
 sources = [SOURCE/'src/com/nethud/app'/f'{name}.java' for name in names]
-sources += sorted((SOURCE/'variants/development/src').rglob('*.java'))
+sources += sorted(p for p in (SOURCE/'variants/development/src').rglob('*.java')
+                  if p.name.startswith('Simulation'))
 # Preserve old strict Android stubs for existing suites. The controlled clock and
 # stateful network constants here are a separate integration fixture only.
 sources += [p for p in (ROOT/'test/support').rglob('*.java') if p.name not in ('SystemClock.java','NetworkCapabilities.java')]

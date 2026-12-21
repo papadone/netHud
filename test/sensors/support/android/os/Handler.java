@@ -6,5 +6,6 @@ public final class Handler {
  public Handler(Looper looper) {}
  public boolean post(Runnable r) { queued.put(r,0L); return true; }
  public boolean postDelayed(Runnable r,long delay) { queued.put(r,delay); return true; }
+ public void removeCallbacksAndMessages(Object token) { if (token != null) throw new AssertionError(); queued.clear(); }
  public void removeCallbacks(Runnable r) { queued.remove(r); }
 }

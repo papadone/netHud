@@ -13,7 +13,8 @@ configured=os.environ.get('NETHUD_JDK') or os.environ.get('JAVA_HOME')
 JDK=Path(configured) if configured else Path(shutil.which('javac') or '').resolve().parents[1]
 names='ChannelStateClassifier ChannelStateStabilizer FlowStabilityMonitor NetworkRateBaseline LatencyBaseline QualityClassifier NetSnapshot ResponseProbe DnsProbe LatencyListener ReachabilityClassifier ReachabilityEvidence TrafficSnapshot DnsTelemetry ChannelStateHistory QualityHistory NetHistorySnapshot MonitoringCore TrafficWindow QualityTimeline HudConfig HudColors NetLoadSnapshot PollingIntervals ThreadCpuSampler NetworkDirtyListener ScreenStateListener'.split()
 files=[SOURCE/'src/com/nethud/app'/f'{n}.java' for n in names]
-files+=sorted((SOURCE/'variants/development/src').rglob('*.java'))
+files+=sorted(p for p in (SOURCE/'variants/development/src').rglob('*.java')
+              if p.name.startswith('Simulation'))
 files += [p for p in (ROOT/'test/support').rglob('*.java') if p.name not in ('SystemClock.java','NetworkCapabilities.java')]
 files += sorted((ROOT/'test/sensors/support').rglob('*.java'))
 files += [ROOT/'test/SimulationSuite.java']

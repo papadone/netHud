@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="update_section">Обновления · текущая / доступная · проверить · описание · обновить</string>
+    <string name="update_available">Новая версия</string>
+    <string name="update_action">Обновить</string>
     <string name="app_name">NetHUD</string>
 
     <string name="autostart">Автостарт</string>
@@ -52,6 +55,10 @@
     <string name="close">ЗАКРЫТЬ</string>
 
     <string name="notification_title">NetHUD</string>
+    <string name="tile_on">Вкл.</string>
+    <string name="tile_off">Откл.</string>
+    <string name="monitoring_resume">Пауза · Продолжить</string>
+    <string name="monitoring_active">Мониторинг активен</string>
     <string name="notification_active">HUD активен</string>
     <string name="hud_inet_off">ИНЕТА НЕТ</string>
 
@@ -109,7 +116,7 @@
     <string name="lang_ru">Русский</string>
     <string name="lang_en">English</string>
     <string name="footer_version">Версия %1$s</string>
-    <string name="footer_build">Сборка S5</string>
+    <string name="footer_build">Release</string>
     <string name="footer_saved">Сохранено</string>
     <string name="incoming_speed">Входящая скорость</string>
     <string name="outgoing_speed">Исходящая скорость</string>

@@ -29,6 +29,7 @@ public class MainActivity extends Activity implements
 
 
     private NetMonitor netMonitor;
+    private final Runnable monitoringChanged = this::syncDashboard;
     private long lastGraphUiUpdate;
     private long lastChartUpdate;
 // #if DEVELOPMENT
@@ -45,7 +46,6 @@ public class MainActivity extends Activity implements
 
         applyUiConfig(
                 settings.getUiConfig());
-        if (state != null) dashboard.restoreSettingsOffset(state.getInt("settings_scroll"));
     }
 
     @Override
@@ -53,7 +53,6 @@ public class MainActivity extends Activity implements
         super.onSaveInstanceState(state);
         if (dashboard != null) {
             state.putBoolean("settings_open", dashboard.isSettingsOpen());
-            state.putInt("settings_scroll", dashboard.settingsOffset());
         }
     }
 
@@ -120,6 +119,7 @@ public class MainActivity extends Activity implements
         dashboard = next;
         setContentView(root);
 
+        next.setMonitoringPaused(settings.isMonitoringPaused());
         next.refreshPermissionState();
 
         if (netMonitor != null) {
@@ -134,9 +134,9 @@ public class MainActivity extends Activity implements
 
     private void refreshOverlayUi() {
 
-        if (settings == null ||
-            !settings.isHudVisible() ||
-            !Settings.canDrawOverlays(this)) {
+        if (settings == null || settings.isMonitoringPaused() ||
+                (!settings.wantsForeground() &&
+                 (!settings.isHudVisible() || !Settings.canDrawOverlays(this)))) {
 
             return;
         }
@@ -166,25 +166,44 @@ public class MainActivity extends Activity implements
 
         super.onResume();
 
+        MonitoringControl.listen(monitoringChanged);
+        syncDashboard();
+        dashboard.onHostResume();
+        UpdateBridge.startup(this);
+        UpdateBridge.observe(dashboard::refreshUpdateBanner);
+        dashboard.refreshUpdateBanner();
+        startHudServiceIfAllowed();
+        NotificationPermission.requestOnce(this);
+    }
+
+    private void syncDashboard() {
+        handler.removeCallbacks(this);
+        boolean paused = settings.isMonitoringPaused();
+        dashboard.setMonitoringPaused(paused);
+        if (paused) {
+            dropMonitor();
+            return;
+        }
         if (netMonitor == null) {
             netMonitor = NetMonitor.acquire(this);
+            NetMonitor.beginForegroundLoadWindow();
         }
-
-        lastGraphUiUpdate = 0;
-
-        handler.removeCallbacks(this);
+        lastGraphUiUpdate = lastChartUpdate = 0;
         handler.post(this);
+    }
 
-        if (dashboard != null) {
-            dashboard.onHostResume();
+    private void releaseDashboard() {
+        MonitoringControl.unlisten(monitoringChanged);
+        handler.removeCallbacks(this);
+        dropMonitor();
+    }
+
+    private void dropMonitor() {
+        if (netMonitor != null) {
+            NetMonitor.endForegroundLoadWindow();
+            netMonitor.release();
+            netMonitor = null;
         }
-
-
-        startHudServiceIfAllowed();
-
-        NetMonitor.beginForegroundLoadWindow();
-
-        NotificationPermission.requestOnce(this);
     }
 
     @Override
@@ -484,6 +503,7 @@ public class MainActivity extends Activity implements
     }
 
     private void startHudServiceIfAllowed() {
+        if (settings.isMonitoringPaused()) return;
         Intent serviceIntent =
                 new Intent(
                         this,
@@ -496,14 +516,14 @@ public class MainActivity extends Activity implements
                 settings != null &&
                 settings.isHudVisible();
 
-        if (!allowed || !visible) {
+        if ((!allowed || !visible) && !settings.wantsForeground()) {
             stopService(serviceIntent);
             return;
         }
 
         try {
             startForegroundService(
-                    serviceIntent);
+                    serviceIntent.setAction(OverlayService.ACTION_REFRESH_SETTINGS));
         } catch (Exception e) {
             Log.e(
                     "NetHUD",
@@ -527,20 +547,10 @@ public class MainActivity extends Activity implements
 
     @Override
     public void run() {
-        NetSnapshot net =
-                netMonitor != null
-                        ? netMonitor.getSnapshot()
-                        : NetSnapshot.EMPTY;
-
-        NetLoadSnapshot foregroundLoad =
-                netMonitor != null
-                        ? netMonitor.getForegroundLoadSnapshot()
-                        : NetLoadSnapshot.EMPTY;
-
-        NetLoadSnapshot backgroundLoad =
-                netMonitor != null
-                        ? netMonitor.getBackgroundLoadSnapshot()
-                        : NetLoadSnapshot.EMPTY;
+        if (netMonitor == null) return;
+        NetSnapshot net = netMonitor.getSnapshot();
+        NetLoadSnapshot foregroundLoad = netMonitor.getForegroundLoadSnapshot();
+        NetLoadSnapshot backgroundLoad = netMonitor.getBackgroundLoadSnapshot();
 
         long now =
                 SystemClock.elapsedRealtime();
@@ -552,7 +562,6 @@ public class MainActivity extends Activity implements
          * без потери полевой читаемости.
          */
         if (dashboard != null &&
-            netMonitor != null &&
             (lastGraphUiUpdate == 0 ||
              now - lastGraphUiUpdate >= 1000)) {
 
@@ -632,37 +641,19 @@ public class MainActivity extends Activity implements
 
     @Override
     protected void onPause() {
+        UpdateBridge.unobserve();
         if (dashboard != null) {
             dashboard.onHostPause();
         }
 
-        if (handler != null) {
-            handler.removeCallbacks(this);
-        }
-
-        NetMonitor.endForegroundLoadWindow();
-
-        if (netMonitor != null) {
-            netMonitor.release();
-            netMonitor = null;
-        }
-
+        releaseDashboard();
         super.onPause();
-
-        NetMonitor.beginBackgroundLoadWindow();
+        if (!settings.isMonitoringPaused()) NetMonitor.beginBackgroundLoadWindow();
     }
 
     @Override
     protected void onDestroy() {
-        if (handler != null) {
-            handler.removeCallbacks(this);
-        }
-
-        if (netMonitor != null) {
-            netMonitor.release();
-            netMonitor = null;
-        }
-
+        releaseDashboard();
         super.onDestroy();
     }
 }

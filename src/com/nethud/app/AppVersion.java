@@ -8,6 +8,10 @@ final class AppVersion {
     private AppVersion() {}
 
     static String label(Context context) {
+        return context.getString(R.string.footer_version, number(context));
+    }
+
+    static String number(Context context) {
         String version = "?";
         try {
             String installed = context.getPackageManager()
@@ -18,6 +22,6 @@ final class AppVersion {
         } catch (PackageManager.NameNotFoundException ignored) {
             // Do not invent a version if installed metadata is unavailable.
         }
-        return context.getString(R.string.footer_version, version);
+        return version;
     }
 }

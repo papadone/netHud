@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="update_section">Updates · current / available · check · notes · update</string>
+    <string name="update_available">New version</string>
+    <string name="update_action">Update</string>
     <string name="app_name">NetHUD</string>
 
     <string name="autostart">Autostart</string>
@@ -52,6 +55,10 @@ Menu names may differ between devices.</string>
     <string name="close">CLOSE</string>
 
     <string name="notification_title">NetHUD</string>
+    <string name="tile_on">On</string>
+    <string name="tile_off">Off</string>
+    <string name="monitoring_resume">Paused · Resume</string>
+    <string name="monitoring_active">Monitoring active</string>
     <string name="notification_active">HUD active</string>
     <string name="hud_inet_off">INET OFF</string>
 
@@ -107,7 +114,7 @@ Menu names may differ between devices.</string>
     <string name="lang_ru">Русский</string>
     <string name="lang_en">English</string>
     <string name="footer_version">Version %1$s</string>
-    <string name="footer_build">Build S5</string>
+    <string name="footer_build">Release</string>
     <string name="footer_saved">Saved</string>
     <string name="incoming_speed">Incoming speed</string>
     <string name="outgoing_speed">Outgoing speed</string>

@@ -27,7 +27,7 @@ final class WebProbeRunner
     private Handler workerHandler;
 
     private ResponseProbe activeProbe;
-    private long activeAttemptId;
+    private volatile long activeAttemptId;
     private int activeTargetIndex = -1;
     private long activeGeneration;
     private long nextAttemptId;
@@ -42,8 +42,6 @@ final class WebProbeRunner
 
         this.mainHandler = mainHandler;
         this.listener = listener;
-
-        startWorker();
     }
 
     boolean isRunning() {
@@ -85,6 +83,7 @@ final class WebProbeRunner
                 deadline,
                 HARD_DEADLINE_MS);
 
+        if (workerThread == null) startWorker();
         workerHandler.post(probe);
 
         return true;
@@ -92,6 +91,7 @@ final class WebProbeRunner
 
     void cancel() {
         if (!running) {
+            quitWorker();
             return;
         }
 
@@ -111,11 +111,11 @@ final class WebProbeRunner
          * disconnect() может не освободить системный HTTPS
          * мгновенно. Новый запуск не должен ждать старый вызов.
          */
-        rotateWorker();
+        quitWorker();
     }
 
     @Override
-    public void updatePing(
+    public synchronized void updatePing(
             long latency,
             int targetIndex,
             long generation,
@@ -123,6 +123,7 @@ final class WebProbeRunner
             boolean pathReachable,
             String errorClass) {
 
+        if (attemptId != activeAttemptId) return;
         mainHandler.post(
                 () -> acceptResult(
                         latency,
@@ -183,7 +184,7 @@ final class WebProbeRunner
             probe.cancel();
         }
 
-        rotateWorker();
+        quitWorker();
 
         listener.onWebProbeResult(
                 NetSnapshot.RESPONSE_LOSS,
@@ -194,7 +195,7 @@ final class WebProbeRunner
                 "DEADLINE");
     }
 
-    private void clearActive() {
+    private synchronized void clearActive() {
         running = false;
         activeProbe = null;
         activeAttemptId = 0L;
@@ -217,7 +218,7 @@ final class WebProbeRunner
                         thread.getLooper());
     }
 
-    private void rotateWorker() {
+    private void quitWorker() {
         HandlerThread oldThread =
                 workerThread;
 
@@ -225,6 +226,7 @@ final class WebProbeRunner
             oldThread.quit();
         }
 
-        startWorker();
+        workerThread = null;
+        workerHandler = null;
     }
 }
